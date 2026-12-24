@@ -1,0 +1,484 @@
+{% extends "admin/base_site.html" %}
+{% load humanize %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    :root, [data-theme="dark"], html, body {
+        --breadcrumbs-link-color: #1a73e8 !important;
+        --breadcrumbs-bg: #ffffff !important;
+        --breadcrumbs-fg: #333333 !important;
+        --primary: #1a73e8 !important;
+        --body-bg: #f4f6f9 !important;
+        --body-fg: #333333 !important;
+        --header-bg: #ffffff !important;
+        --header-fg: #333333 !important;
+        --border-color: #eaedf1 !important;
+    }
+
+    body, #container, #main, .main, #content, .dashboard {
+        background: #f4f6f9 !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        color: #333333 !important;
+    }
+
+    #content {
+        padding: 20px 25px !important;
+        display: block !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    #content-main, #content-related {
+        float: none !important;
+        width: 100% !important;
+        display: block !important;
+    }
+
+    #content-related { display: none !important; }
+
+    .saas-premium-card {
+        background: #ffffff !important;
+        border: 1px solid #eaedf1 !important;
+        border-radius: 14px !important;
+        padding: 18px !important;
+        box-shadow: 0px 4px 12px rgba(0,0,0,0.02) !important;
+        transition: all 0.2s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .saas-premium-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0px 8px 20px rgba(0,0,0,0.06) !important;
+    }
+    .saas-card-label {
+        color: #5a6a85 !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.5px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        margin-bottom: 8px !important;
+    }
+    .saas-card-value {
+        font-size: 24px !important;
+        font-weight: 700 !important;
+    }
+
+    .saas-chart-wrapper {
+        background: #ffffff !important;
+        border: 1px solid #eaedf1 !important;
+        border-radius: 16px !important;
+        padding: 20px;
+        box-shadow: 0px 4px 12px rgba(0,0,0,0.02) !important;
+    }
+    .saas-chart-title {
+        color: #202124 !important;
+        font-weight: 700 !important;
+        font-size: 15px !important;
+        margin-bottom: 15px !important;
+    }
+
+    .product-view-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid #f4f7fe;
+    }
+    .product-view-item:last-child { border-bottom: none; }
+
+    .django-sidebar-box {
+        background: #ffffff !important;
+        border: 1px solid #eaedf1 !important;
+        border-radius: 16px !important;
+        padding: 20px !important;
+        box-shadow: 0px 4px 12px rgba(0,0,0,0.02) !important;
+    }
+    .django-sidebar-app {
+        margin-bottom: 20px;
+    }
+    .django-sidebar-app:last-child {
+        margin-bottom: 0;
+    }
+    .django-sidebar-app-title {
+        font-size: 12px;
+        font-weight: 800;
+        color: #1a73e8;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        border-bottom: 1px solid #eaedf1;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+    }
+    .django-sidebar-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 6px;
+        border-bottom: 1px dashed #eaedf1;
+        transition: background 0.2s;
+        border-radius: 6px;
+    }
+    .django-sidebar-row:hover {
+        background: #f0f4f9;
+    }
+    .django-sidebar-link {
+        color: #4e5d6c;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .django-sidebar-link:hover {
+        color: #1a73e8;
+    }
+    .django-sidebar-actions {
+        display: flex;
+        gap: 6px;
+    }
+    .django-sidebar-btn {
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        background: #f4f6f9;
+        color: #5a6a85;
+        font-size: 11px;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+    .django-sidebar-btn:hover {
+        background: #1a73e8;
+        color: #ffffff;
+    }
+
+    .btn-filter { padding: 6px 14px; border: 1px solid #ced4da; border-radius: 6px; font-size: 13px; background: #fff; cursor: pointer; transition: 0.2s; font-weight: 500; }
+    .btn-filter.active { background: #1a73e8; color: #fff; border-color: #1a73e8; font-weight: 600; }
+    .btn-filter:hover { background: #eef5ff; }
+    .filter-select, .filter-input { padding: 6px 12px; border: 1px solid #ced4da; border-radius: 6px; font-size: 13px; background: #fff; cursor: pointer; min-width: 130px; }
+    .filter-box { animation: fadeIn 0.15s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+
+<div class="saas-chart-wrapper mb-4" style="padding: 18px 24px;">
+    <h2 style="font-weight: 700; font-size: 22px; margin-bottom: 2px;"><i class="fa-solid fa-chart-simple text-primary me-2"></i> Hệ thống phân tích kinh doanh samstore</h2>
+    <p style="color: #5a6a85; font-size: 13px; margin-bottom: 0;">Quản lý và theo dõi các chỉ số kinh doanh thực tế</p>
+</div>
+
+<div class="container-fluid px-0">
+    <div class="row g-4">
+        <div class="col-12 col-xl-3">
+            <div class="django-sidebar-box">
+                <div style="font-size: 14px; font-weight: 700; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; color: #1a73e8;">
+                    <i class="fa-solid fa-folder-tree"></i> DANH MỤC QUẢN LÝ
+                </div>
+
+                {% if app_list %}
+                    {% for app in app_list %}
+                        <div class="django-sidebar-app">
+                            <div class="django-sidebar-app-title">{{ app.name }}</div>
+                            {% for model in app.models %}
+                                <div class="django-sidebar-row">
+                                    {% if model.admin_url %}
+                                        <a href="{{ model.admin_url }}" class="django-sidebar-link">{{ model.name }}</a>
+                                    {% else %}
+                                        <span class="django-sidebar-link">{{ model.name }}</span>
+                                    {% endif %}
+
+                                    <div class="django-sidebar-actions">
+                                        {% if model.add_url %}
+                                            <a href="{{ model.add_url }}" class="django-sidebar-btn" title="Thêm mới"><i class="fa-solid fa-plus"></i></a>
+                                        {% endif %}
+                                        {% if model.admin_url %}
+                                            <a href="{{ model.admin_url }}" class="django-sidebar-btn" title="Chỉnh sửa"><i class="fa-solid fa-pen"></i></a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="font-size: 13px; color: #888; margin: 0;">Không có danh mục nào.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-9">
+            <div class="card mb-4" style="border-radius: 12px; border: 1px solid #eaedf1; box-shadow: 0 4px 12px rgba(0,0,0,0.02);">
+                <div class="card-body p-3">
+                    <form method="GET" action="" id="filterForm" style="display: flex; flex-direction: column; gap: 12px;">
+                        <input type="hidden" name="filter_type" id="filterTypeInput" value="{{ request.GET.filter_type|default:'all' }}">
+
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+                            <button type="button" onclick="changeMode('all')" class="btn-filter {% if request.GET.filter_type == 'all' or not request.GET.filter_type %}active{% endif %}">Tổng</button>
+                            <button type="button" onclick="changeMode('day')" class="btn-filter {% if request.GET.filter_type == 'day' %}active{% endif %}">Ngày</button>
+                            <button type="button" onclick="changeMode('month')" class="btn-filter {% if request.GET.filter_type == 'month' %}active{% endif %}">Tháng</button>
+                            <button type="button" onclick="changeMode('quarter')" class="btn-filter {% if request.GET.filter_type == 'quarter' %}active{% endif %}">Quý</button>
+                            <button type="button" onclick="resetFilters()" class="btn-filter" style="background: #f8f9fa; border-color: #dee2e6; color: #dc3545;">Làm mới</button>
+                        </div>
+
+                        <div id="subFilterArea" style="display: {% if request.GET.filter_type == 'all' or not request.GET.filter_type %}none{% else %}block{% endif %};">
+                            <div id="box-day" class="filter-box" style="display: {% if request.GET.filter_type == 'day' %}flex{% else %}none{% endif %}; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+                                <div>
+                                    <label style="font-size: 13px; font-weight: 600;">Từ:</label>
+                                    <input type="date" name="start_date" class="filter-input" value="{{ request.GET.start_date }}" onchange="this.form.submit()">
+                                </div>
+                                <div>
+                                    <label style="font-size: 13px; font-weight: 600;">Đến:</label>
+                                    <input type="date" name="end_date" class="filter-input" value="{{ request.GET.end_date }}" onchange="this.form.submit()">
+                                </div>
+                            </div>
+
+                            <div id="box-month" class="filter-box" style="display: {% if request.GET.filter_type == 'month' %}flex{% else %}none{% endif %}; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+                                <label style="font-size: 13px; font-weight: 600;">Chọn Tháng:</label>
+                                <select name="dash_month" class="filter-select" onchange="this.form.submit()">
+                                    <option value="">-- Tất cả --</option>
+                                    {% for i in "123456789012"|make_list %}{% if forloop.counter <= 12 %}
+                                    <option value="{{ forloop.counter }}" {% if request.GET.dash_month == forloop.counter|slugify %}selected{% endif %}>Tháng {{ forloop.counter }}</option>
+                                    {% endif %}{% endfor %}
+                                </select>
+                            </div>
+
+                            <div id="box-quarter" class="filter-box" style="display: {% if request.GET.filter_type == 'quarter' %}flex{% else %}none{% endif %}; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+                                <label style="font-size: 13px; font-weight: 600;">Chọn Quý:</label>
+                                <select name="dash_quarter" class="filter-select" onchange="this.form.submit()">
+                                    <option value="">-- Tất cả --</option>
+                                    <option value="1" {% if request.GET.dash_quarter == '1' %}selected{% endif %}>Quý 1</option>
+                                    <option value="2" {% if request.GET.dash_quarter == '2' %}selected{% endif %}>Quý 2</option>
+                                    <option value="3" {% if request.GET.dash_quarter == '3' %}selected{% endif %}>Quý 3</option>
+                                    <option value="4" {% if request.GET.dash_quarter == '4' %}selected{% endif %}>Quý 4</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-6 col-md-3">
+                    <a href="/admin/auth/user/" style="text-decoration: none;">
+                        <div class="saas-premium-card">
+                            <div class="saas-card-label">Khách Hàng <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i></div>
+                            <div class="saas-card-value" style="color: #1a73e8 !important;">{{ total_users|default:0 }}</div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3">
+                    <a href="/admin/samstore/order/" style="text-decoration: none;">
+                        <div class="saas-premium-card">
+                            <div class="saas-card-label">Tổng đơn đặt <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i></div>
+                            <div class="saas-card-value" style="color: #3b82f6 !important;">{{ total_orders }}</div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3">
+                    <a href="/admin/samstore/order/?paid__exact=1" style="text-decoration: none;">
+                        <div class="saas-premium-card">
+                            <div class="saas-card-label">Tổng doanh thu <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i></div>
+                            <div class="saas-card-value" style="color: #10b981 !important;">{{ total_revenue|intcomma }}đ</div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3">
+                    <a href="/admin/samstore/order/?paid__exact=1" style="text-decoration: none;">
+                        <div class="saas-premium-card">
+                            <div class="saas-card-label">Đã thanh toán <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i></div>
+                            <div class="saas-card-value" style="color: #10b981 !important;">{{ paid_orders }}</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-4">
+                    <a href="/admin/samstore/order/?paid__exact=0" style="text-decoration: none;">
+                        <div class="saas-premium-card">
+                            <div class="saas-card-label">Chưa thanh toán <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i></div>
+                            <div class="saas-card-value" style="color: #f59e0b !important;">{{ unpaid_orders }}</div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-12 col-sm-4">
+                    <a href="/admin/samstore/order/?status_group=canceled" style="text-decoration: none;">
+                        <div class="saas-premium-card">
+                            <div class="saas-card-label">Tỷ lệ hủy đơn <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i></div>
+                            <div class="saas-card-value" style="color: #6c757d !important;">{{ cancelled_rate|default:0 }}%</div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-12 col-sm-4">
+                    <a href="/admin/samstore/order/?status__exact=canceled" style="text-decoration: none;">
+                        <div class="saas-premium-card">
+                            <div class="saas-card-label">Đã hủy <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i></div>
+                            <div class="saas-card-value" style="color: #ef4444 !important;">{{ cancelled_orders }}</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-xl-7">
+                    <div class="saas-chart-wrapper">
+                        <div class="saas-chart-title">Doanh Thu Theo Thời Gian</div>
+                        <div style="height: 280px; position: relative;"><canvas id="chartDualLine"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-5">
+                    <div class="saas-chart-wrapper">
+                        <div class="saas-chart-title">Trạng Thái Thanh Toán Theo Thời Gian</div>
+                        <div style="height: 280px; position: relative;"><canvas id="chartStackedBar"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="saas-chart-wrapper">
+                        <div class="saas-chart-title"><i class="fa-solid fa-fire text-danger me-2"></i> Top mẫu sản phẩm được xem nhiều nhất</div>
+                        <div>
+                            {% if top_products %}
+                                {% for p in top_products %}
+                                    <div class="product-view-item">
+                                        <div class="d-flex align-items-center">
+                                            <div style="width: 40px; height: 40px; background: #f4f7fe; border-radius: 8px; display:flex; align-items:center; justify-content:center; margin-right:12px;">
+                                                <i class="fa-solid fa-box" style="color: #5a6a85;"></i>
+                                            </div>
+                                            <div>
+                                                <div style="font-size: 14px; font-weight: 600;">
+                                                    <a href="/san-pham/{{ p.slug }}/" target="_blank" style="text-decoration: none; color: #333333;" onmouseover="this.style.color='#1a73e8'; this.style.textDecoration='underline'" onmouseout="this.style.color='#333333'; this.style.textDecoration='none'">
+                                                        {{ p.name }}
+                                                    </a>
+                                                </div>
+                                                <div style="font-size: 12px; color: #5a6a85;">Giá: {{ p.price|intcomma }} đ</div>
+                                            </div>
+                                        </div>
+                                        <div style="background: rgba(26,115,232,0.08); color: #1a73e8; font-weight: 700; font-size: 12px; padding: 6px 12px; border-radius: 8px;">
+                                            {{ p.views }} lượt xem
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-center text-muted py-2 mb-0">Chưa có dữ liệu thống kê.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function changeMode(type) {
+    document.getElementById('filterTypeInput').value = type;
+    if (type === 'all') {
+        document.getElementById('subFilterArea').style.display = 'none';
+        document.getElementById('filterForm').submit();
+    } else {
+        document.getElementById('subFilterArea').style.display = 'block';
+        document.querySelectorAll('.filter-box').forEach(box => box.style.display = 'none');
+        const activeBox = document.getElementById('box-' + type);
+        if (activeBox) activeBox.style.display = 'flex';
+    }
+}
+
+function resetFilters() {
+    window.location.href = window.location.pathname;
+}
+
+const timeLabels = {{ chart_labels|safe }};
+
+const ctxDual = document.getElementById('chartDualLine').getContext('2d');
+new Chart(ctxDual, {
+    type: 'line',
+    data: {
+        labels: timeLabels,
+        datasets: [
+            {
+                label: 'Doanh thu (đ)',
+                data: {{ chart_revenue_values|safe }},
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                fill: true,
+                borderWidth: 3,
+                tension: 0.2,
+                yAxisID: 'y'
+            },
+            {
+                label: 'Số đơn đặt',
+                data: {{ chart_order_values|safe }},
+                borderColor: '#1a73e8',
+                borderWidth: 2,
+                borderDash: [5, 5],
+                tension: 0.2,
+                yAxisID: 'y1'
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: { type: 'linear', position: 'left', ticks: { color: '#10b981' } },
+            y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#1a73e8' } }
+        }
+    }
+});
+
+const ctxStacked = document.getElementById('chartStackedBar').getContext('2d');
+const rawTimeline = {{ payment_timeline_json|safe }};
+
+new Chart(ctxStacked, {
+    type: 'bar',
+    data: {
+        labels: timeLabels,
+        datasets: [
+            {
+                label: 'Chưa Thanh Toán',
+                data: rawTimeline['unpaid'],
+                backgroundColor: '#f59e0b',
+            },
+            {
+                label: 'Đã Thanh Toán',
+                data: rawTimeline['paid'],
+                backgroundColor: '#10b981',
+            },
+            {
+                label: 'Đã Hủy',
+                data: rawTimeline['cancelled'],
+                backgroundColor: '#ef4444',
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, ticks: { stepSize: 1 } }
+        },
+        plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, padding: 15 } }
+        }
+    }
+});
+</script>
+{% endblock %}

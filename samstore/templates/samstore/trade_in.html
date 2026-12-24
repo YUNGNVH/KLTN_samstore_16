@@ -1,0 +1,73 @@
+{% extends 'samstore/base.html' %}
+{% load humanize %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-primary display-5"><i class="fa-solid fa-rotate"></i> THU CŨ ĐỔI MỚI</h2>
+        <p class="text-muted fs-5">Lên đời siêu phẩm Samsung Galaxy với mức trợ giá tốt nhất thị trường</p>
+    </div>
+
+    <div class="row align-items-center">
+        <div class="col-md-6 mb-4">
+            <div class="p-4 bg-white rounded-4 shadow-sm border text-center h-100">
+                <i class="fa-solid fa-mobile-screen-button text-primary mb-3" style="font-size: 4rem;"></i>
+                <h4 class="fw-bold">Quy trình 3 bước đơn giản</h4>
+                <ul class="list-unstyled text-start mt-4 fs-6">
+                    <li class="mb-3"><i class="fa-solid fa-check text-success me-2"></i> <strong>Bước 1:</strong> Chọn dòng máy cũ bạn đang sử dụng và đánh giá tình trạng.</li>
+                    <li class="mb-3"><i class="fa-solid fa-check text-success me-2"></i> <strong>Bước 2:</strong> Nhận báo giá dự kiến ngay lập tức.</li>
+                    <li class="mb-3"><i class="fa-solid fa-check text-success me-2"></i> <strong>Bước 3:</strong> Mang máy đến Samstore để thẩm định và nhận máy mới!</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-body p-4 p-md-5">
+                    <h4 class="fw-bold mb-4 text-center">Đăng ký định giá</h4>
+
+                    <form action="{% url 'trade_in' %}" method="POST">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Chọn dòng máy của bạn <span class="text-danger">*</span></label>
+                            <select name="device" class="form-select form-select-lg" required>
+                                <option value="">-- Click để chọn máy cũ --</option>
+                                {% for dev in devices %}
+                                    <option value="{{ dev.id }}">{{ dev.brand }} {{ dev.name }} (Thu tối đa: {{ dev.base_price|intcomma }}đ)</option>
+                                {% empty %}
+                                    <option value="">Chưa có dữ liệu máy cũ trong hệ thống</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Tình trạng máy <span class="text-danger">*</span></label>
+                            <select name="condition" class="form-select" required>
+                                <option value="Loại 1: Hoạt động tốt, ngoại hình đẹp như mới">Loại 1: Hoạt động tốt, ngoại hình đẹp như mới</option>
+                                <option value="Loại 2: Trầy xước nhẹ, chức năng bình thường">Loại 2: Trầy xước nhẹ, chức năng bình thường</option>
+                                <option value="Loại 3: Cấn móp, trầy xước nhiều, màn hình xước">Loại 3: Cấn móp, trầy xước nhiều</option>
+                            </select>
+                        </div>
+
+                        <input type="hidden" name="est_price" value="0">
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                                <input type="text" name="name" class="form-control" placeholder="Nhập tên của bạn" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Số điện thoại <span class="text-danger">*</span></label>
+                                <input type="text" name="phone" class="form-control" placeholder="09xxxxxxx" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold mt-2 rounded-pill">GỬI YÊU CẦU ĐỊNH GIÁ</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

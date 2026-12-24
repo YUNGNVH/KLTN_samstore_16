@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>CSKH Realtime - SamStore Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; font-family: sans-serif; }
+        .chat-box { height: 450px; overflow-y: auto; background: #fafafa; border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; }
+        .msg-item { margin-bottom: 12px; max-width: 75%; }
+        .msg-staff { margin-left: auto; background: #0d6efd; color: white; border-radius: 12px 12px 0 12px; padding: 8px 12px; }
+        .msg-customer { margin-right: auto; background: #e9ecef; color: #333; border-radius: 12px 12px 12px 0; padding: 8px 12px; }
+        .product-picker-box { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-top: 10px; display: none; }
+        .product-pick-item { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; cursor: pointer; transition: all 0.15s ease; }
+        .product-pick-item:hover { border-color: #0d6efd; background: #f8fbff; }
+        .product-pick-item.selected { border-color: #0d6efd; background: #e7f1ff; }
+    </style>
+</head>
+<body>
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold"><i class="fa-solid fa-headset text-primary me-2"></i>Trung Tâm Hỗ Trợ CSKH Realtime</h4>
+        <a href="/dashboard/" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1"></i>Về Dashboard</a>
+    </div>
+
+    <div class="row g-3">
+        <!-- Cột bên trái: Danh sách khách hàng đang chat -->
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-bold">Danh sách hội thoại</div>
+                <div class="list-group list-group-flush" id="roomList">
+                    {% for room in chat_rooms %}
+                    {% with display_name=room.customer_name|default:"guest" %}
+                    <button class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                            data-room-id="{{ room.room_id }}"
+                            data-customer-name="{% if not room.customer_name or room.customer_name|slice:':7' == 'Khách #' %}guest{% else %}{{ room.customer_name }}{% endif %}"
+                            onclick="selectRoom(this.dataset.roomId, this.dataset.customerName)">
+                        <div>
+                            <div class="fw-bold">
+                                {% if not room.customer_name or room.customer_name|slice:':7' == 'Khách #' %}
+                                    guest
+                                {% else %}
+                                    {{ room.customer_name }}
+                                {% endif %}
+                            </div>
+                            <small class="text-muted">Mã: #{{ room.room_id|slice:":8" }}</small>
+                        </div>
+                        {% if room.is_online %}
+                            <span class="badge bg-success rounded-pill room-status-badge">Online</span>
+                        {% else %}
+                            <span class="badge bg-secondary rounded-pill room-status-badge">Offline</span>
+                        {% endif %}
+                    </button>
+                    {% endwith %}
+                    {% empty %}
+                    <div class="p-3 text-muted text-center">Chưa có cuộc trò chuyện nào.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột bên phải: Khung nhắn tin trực tiếp -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                    <span id="chatWithTitle">Chọn một phòng để bắt đầu chat</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" id="btnResetBot" class="btn btn-outline-warning btn-sm" onclick="resetBotForRoom()" disabled>
+                            <i class="fa-solid fa-robot me-1"></i>Bật lại SamBot
+                        </button>
+                        <span id="statusBadge" class="badge bg-secondary">Chưa chọn</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chat-box d-flex flex-column" id="chatMessages">
+                        <div class="text-center text-muted my-auto">Vui lòng chọn khách hàng ở cột bên trái.</div>
+                    </div>
+
+                    <div class="input-group mt-3">
+                        <input type="text" id="adminInput" class="form-control" placeholder="Nhập câu trả lời..." disabled onkeypress="handleKeyPress(event)">
+                        <button type="button" class="btn btn-outline-success" id="btnToggleProductPicker" onclick="toggleProductPicker()" disabled>
+                            <i class="fa-solid fa-box-open me-1"></i>Gửi SP
+                        </button>
+                        <button class="btn btn-primary" id="btnSend" onclick="sendMessage()" disabled>
+                            <i class="fa-solid fa-paper-plane me-1"></i>Gửi
+                        </button>
+                    </div>
+
+                    <!-- Bộ chọn thẻ sản phẩm đính kèm -->
+                    <div class="product-picker-box" id="productPickerBox">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold small"><i class="fa-solid fa-tags me-1 text-success"></i>Chọn sản phẩm gửi thẻ cho khách (tối đa 4):</span>
+                            <button type="button" class="btn-close small" onclick="toggleProductPicker(false)"></button>
+                        </div>
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" id="productSearchInput" class="form-control" placeholder="Tìm theo tên hoặc slug sản phẩm..." oninput="searchProductsForChat()">
+                            <button type="button" class="btn btn-outline-secondary" onclick="searchProductsForChat()">Tìm</button>
+                        </div>
+                        <div id="productSearchResults" class="row g-2" style="max-height: 210px; overflow-y: auto;">
+                            <div class="text-muted small py-2">Đang tải danh sách sản phẩm...</div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                            <small id="selectedProductCount" class="text-muted">Đã chọn: 0 sản phẩm</small>
+                            <button type="button" class="btn btn-success btn-sm" id="btnSendSelectedProducts" onclick="sendSelectedProducts()">
+                                <i class="fa-solid fa-share-from-square me-1"></i>Gửi thẻ sản phẩm
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let activeSocket = null;
+let currentRoomId = null;
+let loadedProductsMap = {};
+let selectedProductIds = [];
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function setRoomBadge(roomId, isOnline) {
+    const btn = document.querySelector(`#roomList [data-room-id="${roomId}"]`);
+    if (!btn) return;
+    const badge = btn.querySelector('.room-status-badge');
+    if (!badge) return;
+    if (isOnline) {
+        badge.className = 'badge bg-success rounded-pill room-status-badge';
+        badge.textContent = 'Online';
+    } else {
+        badge.className = 'badge bg-secondary rounded-pill room-status-badge';
+        badge.textContent = 'Offline';
+    }
+}
+
+async function refreshRoomStatuses() {
+    try {
+        const res = await fetch("{% url 'chat_rooms_status_api' %}");
+        const data = await res.json();
+        const onlineSet = new Set(data.online_room_ids || []);
+        document.querySelectorAll('#roomList [data-room-id]').forEach(btn => {
+            const rid = btn.getAttribute('data-room-id');
+            setRoomBadge(rid, onlineSet.has(rid));
+        });
+    } catch (e) {}
+}
+
+setInterval(refreshRoomStatuses, 5000);
+
+async function resetBotForRoom() {
+    if (!currentRoomId) {
+        alert('Vui lòng chọn một phòng chat trước.');
+        return;
+    }
+
+    const res = await fetch("{% url 'reset_room_bot' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: JSON.stringify({ room_id: currentRoomId }),
+    });
+    const data = await res.json();
+    if (data.status === 'success') {
+        alert('Đã bật lại SamBot cho phòng ' + currentRoomId);
+    } else {
+        alert(data.message || 'Không thể bật lại SamBot.');
+    }
+}
+
+function isHumanStaffMessage(sender, isStaff) {
+    const isBot = (sender === 'Gemini AI' || sender === 'SamBot');
+    return Boolean(isStaff && !isBot);
+}
+
+function normalizeCustomerDisplayName(name) {
+    const clean = (name || '').trim();
+    if (!clean || clean.startsWith('Khách #')) return 'guest';
+    return clean;
+}
+
+function selectRoom(roomId, customerName) {
+    currentRoomId = roomId;
+    const displayName = normalizeCustomerDisplayName(customerName);
+    document.getElementById('chatWithTitle').innerText = "Đang chat với: " + displayName;
+    document.getElementById('statusBadge').className = "badge bg-success";
+    document.getElementById('statusBadge').innerText = "Đã kết nối";
+    document.getElementById('adminInput').disabled = false;
+    document.getElementById('btnToggleProductPicker').disabled = false;
+    document.getElementById('btnSend').disabled = false;
+    document.getElementById('btnResetBot').disabled = false;
+
+    const chatBox = document.getElementById('chatMessages');
+    chatBox.innerHTML = ''; // Clear tin nhắn cũ
+
+    if (activeSocket) {
+        activeSocket.close();
+    }
+
+    const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
+    activeSocket = new WebSocket(`${wsScheme}://${window.location.host}/ws/chat/${roomId}/?role=staff`);
+
+    // Yêu cầu lấy lịch sử tin nhắn ngay khi kết nối
+    activeSocket.onopen = function() {
+        activeSocket.send(JSON.stringify({
+            'action': 'fetch_history'
+        }));
+    };
+
+    activeSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+
+        if (data.type === 'presence_update') {
+            setRoomBadge(data.room_id, data.is_online);
+            return;
+        }
+
+        // Render lịch sử tin nhắn
+        if (data.history) {
+            data.history.forEach(msg => {
+                const senderLabel = msg.sender || (msg.is_staff ? 'CSKH' : 'Khách');
+                appendMessage(senderLabel, msg.message, msg.is_staff);
+                if (msg.products && msg.products.length > 0) {
+                    renderProductCards(msg.products, isHumanStaffMessage(senderLabel, msg.is_staff));
+                }
+            });
+        }
+        // Render tin nhắn mới gửi realtime
+        else if (data.message) {
+            const senderLabel = data.sender || (data.is_staff ? 'CSKH' : 'Khách');
+            appendMessage(senderLabel, data.message, data.is_staff);
+            if (data.products && data.products.length > 0) {
+                renderProductCards(data.products, isHumanStaffMessage(senderLabel, data.is_staff));
+            }
+        }
+    };
+}
+
+function appendMessage(sender, text, isStaff) {
+    const chatBox = document.getElementById('chatMessages');
+    const msgDiv = document.createElement('div');
+
+    // Phân loại style:
+    // - Khách hàng & Gemini AI: Nằm bên trái (msg-customer)
+    // - Nhân viên CSKH thực sự gửi: Nằm bên phải (msg-staff)
+    const isBot = (sender === 'Gemini AI' || sender === 'SamBot');
+    const alignClass = (isStaff && !isBot) ? 'msg-staff' : 'msg-customer';
+
+    msgDiv.className = `msg-item ${alignClass}`;
+
+    // Nếu là Bot thì thêm thẻ Badge đánh dấu AI
+    const badgeHtml = isBot ? '<span class="badge bg-purple text-white ms-1" style="background:#6f42c1; font-size:0.65rem;">AI</span>' : '';
+
+    msgDiv.innerHTML = `
+        <div style="font-size: 0.75rem; font-weight: bold; margin-bottom: 2px; opacity: 0.8;">${sender} ${badgeHtml}</div>
+        <div>${text}</div>
+    `;
+
+    chatBox.appendChild(msgDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function sendMessage() {
+    const input = document.getElementById('adminInput');
+    const message = input.value.trim();
+    if (!message || !activeSocket) return;
+
+    activeSocket.send(JSON.stringify({
+        'message': message,
+        'is_staff': true,
+        'sender': 'Nhân viên CSKH'
+    }));
+
+    input.value = '';
+}
+
+function handleKeyPress(e) {
+    if (e.key === 'Enter') {
+        sendMessage();
+    }
+}
+
+function toggleProductPicker(forceState) {
+    if (!currentRoomId) return;
+    const box = document.getElementById('productPickerBox');
+    const shouldOpen = typeof forceState === 'boolean' ? forceState : (box.style.display !== 'block');
+    box.style.display = shouldOpen ? 'block' : 'none';
+    if (shouldOpen) {
+        searchProductsForChat();
+        document.getElementById('productSearchInput').focus();
+    }
+}
+
+function updateSelectedProductCount() {
+    document.getElementById('selectedProductCount').innerText = `Đã chọn: ${selectedProductIds.length}/4 sản phẩm`;
+}
+
+function toggleProductSelection(productId) {
+    const idx = selectedProductIds.indexOf(productId);
+    if (idx >= 0) {
+        selectedProductIds.splice(idx, 1);
+    } else {
+        if (selectedProductIds.length >= 4) {
+            alert('Chỉ có thể gửi tối đa 4 thẻ sản phẩm mỗi lần.');
+            return;
+        }
+        selectedProductIds.push(productId);
+    }
+    updateSelectedProductCount();
+    renderPickerItems(Object.values(loadedProductsMap));
+}
+
+function renderPickerItems(products) {
+    const container = document.getElementById('productSearchResults');
+    if (!products || products.length === 0) {
+        container.innerHTML = '<div class="text-muted small py-2">Không tìm thấy sản phẩm phù hợp.</div>';
+        return;
+    }
+
+    let html = '';
+    products.forEach(p => {
+        loadedProductsMap[p.id] = p;
+        const isSelected = selectedProductIds.includes(p.id);
+        html += `
+            <div class="col-md-6">
+                <div class="product-pick-item d-flex align-items-center gap-2 ${isSelected ? 'selected' : ''}" onclick="toggleProductSelection(${p.id})">
+                    <img src="${p.image_url}" alt="${p.name}" style="width: 44px; height: 44px; object-fit: contain; flex-shrink: 0;">
+                    <div class="overflow-hidden flex-grow-1">
+                        <div class="fw-bold text-truncate" style="font-size: 0.8rem;">${p.name}</div>
+                        <div class="text-danger fw-bold" style="font-size: 0.75rem;">${p.price}</div>
+                    </div>
+                    <input type="checkbox" class="form-check-input" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleProductSelection(${p.id})">
+                </div>
+            </div>
+        `;
+    });
+    container.innerHTML = html;
+}
+
+async function searchProductsForChat() {
+    const q = encodeURIComponent(document.getElementById('productSearchInput').value.trim());
+    try {
+        const res = await fetch(`{% url 'search_chat_products_api' %}?q=${q}`);
+        const data = await res.json();
+        renderPickerItems(data.products || []);
+    } catch (e) {
+        document.getElementById('productSearchResults').innerHTML = '<div class="text-danger small py-2">Lỗi tải danh sách sản phẩm.</div>';
+    }
+}
+
+function sendSelectedProducts() {
+    if (!activeSocket || !currentRoomId) return;
+    if (selectedProductIds.length === 0) {
+        alert('Vui lòng chọn ít nhất 1 sản phẩm để gửi thẻ.');
+        return;
+    }
+
+    const chosenProducts = selectedProductIds
+        .map(id => loadedProductsMap[id])
+        .filter(Boolean);
+
+    const input = document.getElementById('adminInput');
+    const customMsg = input.value.trim();
+    const finalMsg = customMsg || 'SamStore gửi bạn tham khảo sản phẩm này nhé:';
+
+    activeSocket.send(JSON.stringify({
+        'message': finalMsg,
+        'is_staff': true,
+        'sender': 'Nhân viên CSKH',
+        'products': chosenProducts
+    }));
+
+    input.value = '';
+    selectedProductIds = [];
+    updateSelectedProductCount();
+    renderPickerItems(Object.values(loadedProductsMap));
+    toggleProductPicker(false);
+}
+
+function renderProductCards(products, isRightAligned = false) {
+    if (!products || products.length === 0) return;
+    const chatBox = document.getElementById('chatMessages');
+    const alignSelf = isRightAligned ? 'flex-end' : 'flex-start';
+    const justifyContent = isRightAligned ? 'flex-end' : 'flex-start';
+
+    let cardsHtml = `<div style="display: flex; flex-wrap: wrap; justify-content: ${justifyContent}; align-self: ${alignSelf}; gap: 8px; max-width: 85%; margin-top: 2px; margin-bottom: 12px;">`;
+    products.forEach(p => {
+        const slug = p.slug || p.id;
+        cardsHtml += `
+            <div class="card shadow-sm" style="width: 145px; border-radius: 8px; overflow: hidden;">
+                <img src="${p.image_url}" class="card-img-top" style="height: 85px; object-fit: contain; background: #fff;" alt="${p.name}">
+                <div class="card-body p-2 text-center">
+                    <h6 class="card-title text-truncate fw-bold mb-1" style="font-size: 0.78rem;">${p.name}</h6>
+                    <p class="text-danger fw-bold mb-2" style="font-size: 0.75rem;">${p.price}</p>
+                    <a href="/san-pham/${slug}/" target="_blank" class="btn btn-primary btn-sm w-100" style="font-size: 0.7rem;">
+                        Xem ngay
+                    </a>
+                </div>
+            </div>
+        `;
+    });
+    cardsHtml += '</div>';
+    chatBox.insertAdjacentHTML('beforeend', cardsHtml);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+</script>
+</body>
+</html>

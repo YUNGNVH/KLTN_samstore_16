@@ -1,0 +1,75 @@
+{% extends 'samstore/base.html' %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb mb-0" style="font-size: 0.9rem;">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-decoration-none">Trang chủ</a></li>
+            <li class="breadcrumb-item active text-muted" aria-current="page">{{ page.group }}</li>
+            <li class="breadcrumb-item active fw-semibold text-dark" aria-current="page">{{ page.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="bg-white rounded-4 shadow-sm border p-4 p-md-5">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ page.group }}</span>
+                    <small class="text-muted">Cập nhật: {{ page.updated_at }}</small>
+                </div>
+
+                <h1 class="fw-bold mb-2" style="font-size: 1.85rem;">{{ page.title }}</h1>
+                <p class="text-muted mb-4">{{ page.subtitle }}</p>
+                <hr class="my-4">
+
+                {% for sec in page.sections %}
+                    <div class="{% if not forloop.last %}mb-4{% endif %}">
+                        <h2 class="h5 fw-bold mb-2">{{ sec.heading }}</h2>
+                        {% for para in sec.paragraphs %}
+                            <p class="text-secondary mb-2" style="line-height: 1.7;">{{ para }}</p>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-2">
+                    <a href="{% url 'home' %}" class="btn btn-dark rounded-pill px-4">
+                        <i class="fa-solid fa-house me-1"></i> Về trang chủ
+                    </a>
+                    <a href="{% url 'news_list' %}" class="btn btn-outline-secondary rounded-pill px-4">
+                        <i class="fa-regular fa-newspaper me-1"></i> Xem tin tức
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="bg-white rounded-4 shadow-sm border p-4 mb-4">
+                <h6 class="fw-bold mb-3">Danh mục thông tin & chính sách</h6>
+                <div class="list-group list-group-flush">
+                    {% for item in related_links %}
+                        <a href="{% url 'info_page' slug=item.slug %}"
+                           class="list-group-item list-group-item-action border-0 rounded-3 px-3 py-2 mb-1 d-flex justify-content-between align-items-center {% if item.slug == current_slug %}active fw-semibold{% endif %}"
+                           style="font-size: 0.92rem;">
+                            <span>{{ item.title }}</span>
+                            <i class="fa-solid fa-chevron-right small opacity-75"></i>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="bg-white rounded-4 shadow-sm border p-4">
+                <h6 class="fw-bold mb-2">Cần hỗ trợ nhanh?</h6>
+                <p class="text-muted small mb-3">Đội ngũ SamStore sẵn sàng giải đáp thắc mắc về đơn hàng và chính sách.</p>
+                <div class="small mb-2">
+                    <i class="fa-solid fa-phone me-2 text-primary"></i>
+                    Hotline: <a href="tel:24810070" class="fw-bold text-dark text-decoration-none">24810070</a> (8h00 - 22h00)
+                </div>
+                <div class="small">
+                    <i class="fa-solid fa-envelope me-2 text-primary"></i>
+                    Email: <a href="mailto:uahoang22@gmail.com" class="fw-bold text-dark text-decoration-none">uahoang22@gmail.com</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

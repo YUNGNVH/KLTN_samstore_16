@@ -1,0 +1,205 @@
+{% extends 'samstore/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block content %}
+<style>
+
+    body { background-color: #f5f5f7; }
+    .filter-btn { border: 1px solid #dee2e6; color: #495057; background: white; padding: 8px 16px; border-radius: 8px; font-weight: 500; margin-right: 8px; margin-bottom: 8px; transition: 0.3s; text-decoration: none; display: inline-block; font-size: 0.9rem;}
+    .filter-btn:hover { border-color: #1a73e8; color: #1a73e8; }
+    .filter-btn.active { background-color: #1a73e8; color: white; border-color: #1a73e8; }
+
+    /* Style Pop-up bộ lọc đồng bộ chuẩn 100% giống Watch */
+    .tgdd-popup-trigger {
+        background: #fff; border: 1px solid #1a73e8; color: #1a73e8;
+        padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 500;
+        font-size: 0.9rem; margin-bottom: 8px; margin-right: 8px; transition: 0.3s; display: inline-block; text-decoration: none;
+    }
+    .tgdd-popup-trigger:hover { background: #1a73e8; color: white; }
+
+    /* Cấu hình Modal fixed đè hẳn lên trên chuẩn chỉ */
+    .filter-modal {
+        display: none;
+        position: fixed !important;
+        z-index: 9999 !important;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.5) !important;
+    }
+    .filter-modal-content {
+        background-color: #fff;
+        margin: 8% auto;
+        padding: 24px;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        border: none;
+        position: relative;
+    }
+    .filter-group-title { font-weight: 700; font-size: 0.95rem; color: #1d1d1f; margin-top: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.5px;}
+    .filter-options-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+    .opt-label { border: 1px solid #e3e3e3; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 500; background: #f5f5f7; transition: 0.2s; color: #495057; }
+    .opt-label:hover { border-color: #1a73e8; color: #1a73e8; }
+    .opt-label input { display: none; }
+    .opt-label.active { background-color: #e8f0fe; border-color: #1a73e8; color: #1a73e8; font-weight: 600; }
+    .filter-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; }
+    .btn-reset-filter { background: #f5f5f7; border: none; color: #495057; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+    .btn-submit-filter { background: #1a73e8; border: none; color: white; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+
+    .product-card { background: white; border-radius: 12px; padding: 20px; transition: 0.3s; position: relative; height: 100%; border: 1px solid transparent; }
+    .product-card:hover { border-color: #1a73e8; box-shadow: 0 10px 20px rgba(0,0,0,0.05); transform: translateY(-5px); }
+    .product-title { font-size: 1rem; font-weight: 600; margin-top: 15px; margin-bottom: 10px; height: 44px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; color: #333; }
+    .price-current { color: #d93025; font-weight: 700; font-size: 1.1rem; }
+    .price-old { color: #70757a; text-decoration: line-through; font-size: 0.9rem; }
+    .btn-buy { background: #1a73e8; color: white; border: none; width: 100%; padding: 10px; border-radius: 8px; font-weight: 600; margin-top: 15px; transition: 0.3s; }
+    .btn-buy:hover { background: #1557b0; }
+    .badge-instock { position: absolute; top: 12px; left: 12px; background: #e6f4ea; color: #137333; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+    .product-img-box { height: 180px; display: flex; align-items: center; justify-content: center; }
+</style>
+
+<div class="container my-5">
+    <div class="mb-5 rounded-4 overflow-hidden shadow-sm">
+        <img src="{% static 'samstore/images/banner-Samsung-Galaxy-Buds.png' %}" alt="Galaxy Buds Banner" class="w-100 img-fluid" style="object-fit: cover; max-height: 280px;">
+    </div>
+
+    <div class="mb-4">
+        <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-headphones-simple me-2"></i>Chọn dòng sản phẩm:</h5>
+
+        <a href="{% url 'category_buds' %}{% if price_range or selected_noise %}?{% if price_range %}price={{ price_range }}{% endif %}{% if selected_noise %}&noise={{ selected_noise }}{% endif %}{% endif %}" class="filter-btn {% if not current_series %}active{% endif %}">Tất cả Buds</a>
+
+        <button class="tgdd-popup-trigger" id="openFilterBtn">
+            <i class="fa-solid fa-filter me-1"></i> Bộ lọc nâng cao
+            {% if price_range or selected_noise %}<span class="badge bg-danger ms-1">!</span>{% endif %}
+        </button>
+
+        <a href="{% url 'category_buds' %}?series=pro{% if price_range %}&price={{ price_range }}{% endif %}{% if selected_noise %}&noise={{ selected_noise }}{% endif %}" class="filter-btn {% if current_series == 'pro' %}active{% endif %}">Galaxy Buds Pro</a>
+
+        <a href="{% url 'category_buds' %}?series=core{% if price_range %}&price={{ price_range }}{% endif %}{% if selected_noise %}&noise={{ selected_noise }}{% endif %}" class="filter-btn {% if current_series == 'core' %}active{% endif %}">Galaxy Buds Core</a>
+
+        <a href="{% url 'category_buds' %}?series=tieu-chuan{% if price_range %}&price={{ price_range }}{% endif %}{% if selected_noise %}&noise={{ selected_noise }}{% endif %}" class="filter-btn {% if current_series == 'tieu-chuan' %}active{% endif %}">Galaxy Buds Tiêu Chuẩn</a>
+    </div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        {% for item in buds_products %}
+        <div class="col">
+            <div class="product-card text-center d-flex flex-column h-100" style="position: relative;">
+                <a href="{% url 'product_detail' item.slug %}" class="text-decoration-none text-dark d-block mb-2">
+                    <span class="badge-instock"><i class="fa-solid fa-box-open"></i> Sẵn hàng</span>
+                    <div class="product-img-box">
+                        {% if item.image %}
+                            <img src="{{ item.image.url }}" alt="{{ item.name }}" class="img-fluid" style="max-height: 100%;">
+                        {% endif %}
+                    </div>
+                    <h3 class="product-title">{{ item.name }}</h3>
+                    <div class="text-center">
+                        <span class="price-current">{{ item.price|intcomma }}₫</span><br>
+                        {% if item.old_price %}
+                            <span class="price-old">{{ item.old_price|intcomma }}₫</span>
+                        {% else %}
+                            <span class="price-old">&nbsp;</span>
+                        {% endif %}
+                    </div>
+                </a>
+
+                <form action="{% url 'cart_add' item.id %}" method="POST" class="mt-auto">
+                    {% csrf_token %}
+                    <input type="hidden" name="quantity" value="1">
+                    <button type="submit" name="buy_now" class="btn-buy m-0">Mua ngay</button>
+                </form>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5 w-100">
+            <p class="text-muted fw-semibold fs-5"><i class="fa-solid fa-magnifying-glass me-2"></i>Không tìm thấy tai nghe nào khớp với lựa chọn lọc hiện tại.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="filterModal" class="filter-modal">
+    <div class="filter-modal-content">
+        <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+            <h4 class="fw-bold m-0" style="font-size: 1.1rem;"><i class="fa-solid fa-sliders me-2 text-primary"></i>Bộ lọc sản phẩm</h4>
+            <button type="button" class="btn-close" id="closeFilterBtn" style="cursor: pointer; padding: 4px 8px; background: #eee; border: none; border-radius: 4px; font-weight: bold;">X</button>
+        </div>
+
+        <form method="GET" action="{% url 'category_buds' %}" id="filterForm">
+            {% if current_series %}
+                <input type="hidden" name="series" value="{{ current_series }}">
+            {% endif %}
+
+            <div class="filter-group-title"><i class="fa-solid fa-ear-listen text-muted"></i> Tính năng đặc biệt</div>
+            <div class="filter-options-grid">
+                <label class="opt-label {% if selected_noise == 'anc' %}active{% endif %}">
+                    <input type="radio" name="noise" value="anc" {% if selected_noise == 'anc' %}checked{% endif %}> Chống ồn chủ động (ANC)
+                </label>
+            </div>
+
+            <div class="filter-group-title"><i class="fa-solid fa-tags text-muted"></i> Khoảng giá</div>
+            <div class="filter-options-grid">
+                <label class="opt-label {% if price_range == 'duoi-1tr' %}active{% endif %}">
+                    <input type="radio" name="price" value="duoi-1tr" {% if price_range == 'duoi-1tr' %}checked{% endif %}> Dưới 1 triệu
+                </label>
+                <label class="opt-label {% if price_range == '1tr-2tr' %}active{% endif %}">
+                    <input type="radio" name="price" value="1tr-2tr" {% if price_range == '1tr-2tr' %}checked{% endif %}> 1 - 2 triệu
+                </label>
+                <label class="opt-label {% if price_range == 'tren-2tr' %}active{% endif %}">
+                    <input type="radio" name="price" value="tren-2tr" {% if price_range == 'tren-2tr' %}checked{% endif %}> Trên 2 triệu
+                </label>
+            </div>
+
+            <div class="filter-actions">
+                <button type="button" class="btn-reset-filter" id="resetFormBtn">Bỏ lọc hết</button>
+                <button type="submit" class="btn-submit-filter">Xem kết quả</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById("filterModal");
+    const openBtn = document.getElementById("openFilterBtn");
+    const closeBtn = document.getElementById("closeFilterBtn");
+    const resetBtn = document.getElementById("resetFormBtn");
+    const labels = document.querySelectorAll('.opt-label');
+
+    if (openBtn) {
+        openBtn.onclick = function(e) {
+            e.preventDefault();
+            modal.style.setProperty("display", "block", "important");
+        }
+    }
+    if (closeBtn) {
+        closeBtn.onclick = function() { modal.style.display = "none"; }
+    }
+    window.onclick = function(event) {
+        if (event.target == modal) { modal.style.display = "none"; }
+    }
+
+    labels.forEach(label => {
+        label.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) {
+                const name = radio.getAttribute('name');
+                document.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+                    input.parentElement.classList.remove('active');
+                });
+                this.classList.add('active');
+            }
+        });
+    });
+
+    if (resetBtn) {
+        resetBtn.onclick = function() {
+            document.querySelectorAll('.opt-label input').forEach(input => { input.checked = false; });
+            labels.forEach(label => { label.classList.remove('active'); });
+            window.location.href = "{% url 'category_buds' %}{% if current_series %}?series={{ current_series }}{% endif %}";
+        }
+    }
+</script>
+{% endblock %}

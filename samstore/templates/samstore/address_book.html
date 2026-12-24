@@ -1,0 +1,96 @@
+{% extends 'samstore/base.html' %}
+
+{% block content %}
+<div class="container my-5" style="max-width: 800px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold m-0"><i class="fa-solid fa-address-book text-primary me-2"></i>Sổ Địa Chỉ Của Tôi</h3>
+        <div>
+            <a href="{% url 'profile' %}" class="btn btn-outline-secondary btn-sm fw-bold rounded-pill px-3 me-2">
+                <i class="fa-solid fa-arrow-left me-1"></i>Quay lại hồ sơ
+            </a>
+            <button class="btn btn-primary btn-sm fw-bold rounded-pill px-3" data-bs-toggle="collapse" data-bs-target="#addAddressForm">
+                <i class="fa-solid fa-plus me-1"></i>Thêm địa chỉ mới
+            </button>
+        </div>
+    </div>
+
+    <!-- Form thêm địa chỉ mới -->
+    <div class="collapse mb-4" id="addAddressForm">
+        <div class="card card-body border-0 shadow-sm rounded-4">
+            <h6 class="fw-bold mb-3 text-primary">Thêm địa chỉ giao hàng mới</h6>
+            <form method="POST" action="{% url 'address_book' %}">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Họ và tên người nhận</label>
+                        <input type="text" name="full_name" class="form-control form-control-sm" required placeholder="Nguyễn Văn A">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Số điện thoại</label>
+                        <input type="text" name="phone" class="form-control form-control-sm" required placeholder="0901234567">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Địa chỉ chi tiết (Số nhà, tên đường)</label>
+                        <input type="text" name="street_address" class="form-control form-control-sm" required placeholder="123 Tân Kỳ Tân Quý">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Quận / Huyện</label>
+                        <input type="text" name="district" class="form-control form-control-sm" placeholder="Bình Tân">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Tỉnh / Thành phố</label>
+                        <input type="text" name="city" class="form-control form-control-sm" value="TP. Hồ Chí Minh">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Loại địa chỉ</label>
+                        <select name="address_type" class="form-select form-select-sm">
+                            <option value="HOME">Nhà Riêng</option>
+                            <option value="OFFICE">Văn Phòng / Cơ Quan</option>
+                            <option value="OTHER">Khác</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="is_default" id="is_default">
+                            <label class="form-check-label small fw-semibold" for="is_default">Đặt làm địa chỉ mặc định</label>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success btn-sm mt-3 fw-bold px-4">Lưu Địa Chỉ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Danh sách địa chỉ đã lưu -->
+    <div class="list-group shadow-sm rounded-4 overflow-hidden">
+        {% for addr in addresses %}
+        <div class="list-group-item p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <strong class="text-dark">{{ addr.full_name }}</strong>
+                    <span class="text-muted">| {{ addr.phone }}</span>
+                    {% if addr.is_default %}
+                        <span class="badge bg-danger rounded-pill" style="font-size: 10px;">Mặc định</span>
+                    {% endif %}
+                    <span class="badge bg-secondary rounded-pill" style="font-size: 10px;">{{ addr.get_address_type_display }}</span>
+                </div>
+                <small class="text-secondary d-block">{{ addr.street_address }}{% if addr.district %}, {{ addr.district }}{% endif %}, {{ addr.city }}</small>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                {% if not addr.is_default %}
+                    <a href="{% url 'set_default_address' addr.id %}" class="btn btn-outline-success btn-sm" style="font-size: 11px;">Thiết lập mặc định</a>
+                {% endif %}
+                <a href="{% url 'edit_address' addr.id %}" class="btn btn-outline-primary btn-sm" style="font-size: 11px;"><i class="fa-solid fa-pen"></i> Sửa</a>
+                <a href="{% url 'delete_address' addr.id %}" class="btn btn-outline-danger btn-sm" style="font-size: 11px;" onclick="return confirm('Bạn có chắc muốn xóa địa chỉ này không?');"><i class="fa-solid fa-trash"></i> Xóa</a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="p-4 text-center text-muted bg-white">
+            <i class="fa-solid fa-location-dot fs-3 mb-2 d-block"></i>
+            Bạn chưa lưu địa chỉ nào trong Sổ địa chỉ. Hãy bấm nút phía trên để thêm địa chỉ nhé!
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

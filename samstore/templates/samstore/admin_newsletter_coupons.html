@@ -1,0 +1,172 @@
+{% extends 'samstore/base.html' %}
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h3 class="fw-bold mb-0">Gửi Coupon Riêng Cho Người Đăng Ký Nhận Tin</h3>
+        <a href="{% url 'custom_admin_dashboard' %}" class="btn btn-outline-secondary btn-sm fw-semibold">
+            <i class="fa-solid fa-arrow-left me-1"></i> Quay lại Dashboard
+        </a>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="card shadow-sm border-0 p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0">1. Chọn người nhận ({{ subscribers.count }} email)</h6>
+                        <button type="button" id="toggleSelectAllBtn" class="btn btn-sm btn-outline-primary">
+                            Chọn tất cả
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width: 36px;">
+                                        <input type="checkbox" id="selectAllCheckbox" class="form-check-input" title="Chọn tất cả / Bỏ chọn">
+                                    </th>
+                                    <th>Email</th>
+                                    <th>Tài khoản web</th>
+                                    <th>Ngày đăng ký</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sub in subscribers %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" name="subscriber_ids" value="{{ sub.id }}" class="form-check-input subscriber-checkbox">
+                                    </td>
+                                    <td>{{ sub.email }}</td>
+                                    <td>
+                                        {% if sub.user %}
+                                            <span class="badge bg-success">{{ sub.user.username }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Khách vãng lai</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ sub.created_at|date:"d/m/Y H:i" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-3">Chưa có người đăng ký nhận tin.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card shadow-sm border-0 p-3">
+                    <h6 class="fw-bold mb-3">2. Cấu hình mã & kênh gửi</h6>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Chọn Coupon có sẵn</label>
+                        <select name="coupon_id" class="form-select">
+                            <option value="">-- Hoặc nhập mã thủ công bên dưới --</option>
+                            {% for cp in coupons %}
+                                <option value="{{ cp.id }}">{{ cp.code }}{% if cp.campaign_name %} ({{ cp.campaign_name }}){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Mã giảm giá</label>
+                        <input type="text" name="coupon_code" class="form-control" placeholder="VD: VIP100K">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Lời nhắn / điều kiện</label>
+                        <textarea name="custom_message" rows="3" class="form-control" placeholder="VD: Tặng bạn mã giảm riêng cho đơn tiếp theo..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="send_email" id="sendEmail" checked>
+                            <label class="form-check-label" for="sendEmail">Gửi qua Email</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="send_web" id="sendWeb" checked>
+                            <label class="form-check-label" for="sendWeb">Gửi qua Thông báo trên web</label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">Gửi Coupon</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="card shadow-sm border-0 p-3 mt-4">
+        <h6 class="fw-bold mb-3">Lịch sử gửi Coupon gần đây</h6>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã Coupon</th>
+                        <th>Email</th>
+                        <th>Kênh</th>
+                        <th>Thời gian</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in dispatches %}
+                    <tr>
+                        <td class="fw-bold">{{ item.coupon_code }}</td>
+                        <td>{{ item.subscriber.email }}</td>
+                        <td>
+                            {% if item.sent_via_email %}<span class="badge bg-info text-dark">Email</span>{% endif %}
+                            {% if item.sent_via_web %}<span class="badge bg-primary">Thông báo web</span>{% endif %}
+                        </td>
+                        <td>{{ item.sent_at|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-3">Chưa có lịch sử gửi coupon.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const toggleBtn = document.getElementById('toggleSelectAllBtn');
+    const checkboxes = Array.from(document.querySelectorAll('.subscriber-checkbox'));
+
+    function syncSelectAllState() {
+        const total = checkboxes.length;
+        const checkedCount = checkboxes.filter(cb => cb.checked).length;
+        if (selectAllCheckbox) {
+            selectAllCheckbox.checked = total > 0 && checkedCount === total;
+            selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < total;
+        }
+        if (toggleBtn) {
+            toggleBtn.textContent = (total > 0 && checkedCount === total) ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
+        }
+    }
+
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            checkboxes.forEach(cb => cb.checked = selectAllCheckbox.checked);
+            syncSelectAllState();
+        });
+    }
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', function() {
+            const shouldCheck = checkboxes.some(cb => !cb.checked);
+            checkboxes.forEach(cb => cb.checked = shouldCheck);
+            syncSelectAllState();
+        });
+    }
+
+    checkboxes.forEach(cb => cb.addEventListener('change', syncSelectAllState));
+});
+</script>
+{% endblock %}

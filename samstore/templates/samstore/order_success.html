@@ -1,0 +1,27 @@
+{% extends 'samstore/base.html' %}
+
+{% block content %}
+<div class="container mt-5 mb-5 text-center" style="max-width: 650px;">
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+        <i class="fa-regular fa-circle-check text-success mb-3" style="font-size: 4.5rem;"></i>
+        <h2 class="fw-bold mb-2">Đặt hàng thành công!</h2>
+        <p class="text-muted">Cảm ơn bạn đã mua sắm tại <strong>SAMSTORE</strong>.</p>
+
+        <div class="alert alert-light border my-3 p-3 rounded-3 text-start">
+            <p class="mb-1">Mã đơn hàng: <strong class="text-primary">#{{ order.id }}</strong></p>
+            <p class="mb-0">Tổng tiền thanh toán: <strong class="text-danger fs-5">{{ order.get_total_cost }} ₫</strong></p>
+        </div>
+
+        <!-- MÃ QR THANH TOÁN VIETINBANK -->
+        <div class="my-3">
+            <p class="fw-bold text-secondary mb-2">Quét mã QR bằng App Ngân hàng để thanh toán:</p>
+            <img src="{{ vietqr_url }}" alt="VietQR Code VietinBank" class="img-fluid border rounded-4 p-2 shadow-sm" style="max-width: 250px;">
+            <p class="small text-muted mt-2">
+                Nội dung chuyển khoản: <span class="badge bg-dark">SAMSTORE THANH TOAN DON {{ order.id }}</span>
+            </p>
+        </div>
+
+        <a href="{% url 'home' %}" class="btn btn-primary px-4 py-2 rounded-pill fw-bold">Tiếp tục mua sắm</a>
+    </div>
+</div>
+{% endblock %}

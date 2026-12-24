@@ -1,0 +1,189 @@
+{% extends 'samstore/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block content %}
+<style>
+
+    body { background-color: #f5f5f7; }
+    .filter-btn { border: 1px solid #dee2e6; color: #495057; background: white; padding: 8px 16px; border-radius: 8px; font-weight: 500; margin-bottom: 8px; transition: 0.3s; text-decoration: none; display: inline-block; font-size: 0.9rem;}
+    .filter-btn:hover { border-color: #1a73e8; color: #1a73e8; }
+    .filter-btn.active { background-color: #1a73e8; color: white; border-color: #1a73e8; }
+
+    /* Nút kích hoạt Pop-up kế bên nút Tất cả */
+    .tgdd-popup-trigger {
+        background: #fff; border: 1px solid #1a73e8; color: #1a73e8;
+        padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 500;
+        font-size: 0.9rem; margin-bottom: 8px; transition: 0.3s; display: inline-block;
+    }
+    .tgdd-popup-trigger:hover { background: #1a73e8; color: #fff; }
+    .clear-advanced-btn { background: #dc3545; color: white; border: 1px solid #dc3545; }
+    .clear-advanced-btn:hover { background: #bd2130; color: white; }
+
+    .product-card { background: white; border-radius: 12px; padding: 20px; transition: 0.3s; position: relative; height: 100%; border: 1px solid transparent; }
+    .product-card:hover { border-color: #1a73e8; box-shadow: 0 10px 20px rgba(0,0,0,0.05); transform: translateY(-5px); }
+    .product-title { font-size: 1rem; font-weight: 600; margin-top: 15px; margin-bottom: 10px; height: 44px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; color: #333; }
+    .price-current { color: #d93025; font-weight: 700; font-size: 1.1rem; }
+    .price-old { color: #70757a; text-decoration: line-through; font-size: 0.9rem; }
+    .btn-buy { background: #1a73e8; color: white; border: none; width: 100%; padding: 10px; border-radius: 8px; font-weight: 600; margin-top: 15px; transition: 0.3s; }
+    .btn-buy:hover { background: #1557b0; }
+    .badge-instock { position: absolute; top: 12px; left: 12px; background: #e6f4ea; color: #137333; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+    .product-img-box { height: 180px; display: flex; align-items: center; justify-content: center; }
+
+    /* CSS GIAO DIỆN MODAL POPUP THẾ GIỚI DI ĐỘNG */
+    .tgdd-modal { display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.4); backdrop-filter: blur(3px); }
+    .tgdd-modal-content { background-color: #fff; margin: 8% auto; padding: 24px; border-radius: 16px; width: 500px; max-width: 95%; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: none; animation: fadeInModal 0.25s ease-out; }
+    @keyframes fadeInModal { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .tgdd-modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f3f5; padding-bottom: 12px; }
+    .tgdd-modal-header h3 { font-size: 1.2rem; font-weight: 700; margin: 0; color: #212529; }
+    .tgdd-close { cursor: pointer; color: #6c757d; font-weight: 600; font-size: 0.95rem; }
+    .tgdd-close:hover { color: #212529; }
+
+    .filter-group { margin: 18px 0; }
+    .filter-group h4 { font-size: 0.95rem; margin-bottom: 12px; color: #212529; font-weight: 700; }
+    .filter-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .opt-label { border: 1px solid #dee2e6; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; background: #fff; transition: 0.2s; color: #444; font-weight: 500; }
+    .opt-label input { display: none; }
+    .opt-label:hover { border-color: #1a73e8; color: #1a73e8; }
+    .opt-label.active { border-color: #1a73e8; color: #1a73e8; background-color: #e8f0fe; font-weight: 600; }
+
+    .tgdd-modal-footer { display: flex; justify-content: space-between; margin-top: 24px; border-top: 1px solid #f1f3f5; padding-top: 16px; }
+    .btn-clear-all { background: #fff; border: 1px solid #6c757d; color: #6c757d; padding: 8px 20px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.9rem; }
+    .btn-clear-all:hover { background: #f8f9fa; color: #212529; }
+    .btn-submit-filter { background: #1a73e8; border: none; color: white; padding: 8px 30px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+    .btn-submit-filter:hover { background: #1557b0; }
+</style>
+
+<div class="container my-5">
+    <div class="mb-5 rounded-4 overflow-hidden shadow-sm">
+        <img src="{% static 'samstore/images/banner-PK.png' %}" alt="Accessories Banner" class="w-100 img-fluid" style="object-fit: cover; max-height: 280px;">
+    </div>
+
+<div class="d-flex flex-wrap mb-4">
+    <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-plug me-2"></i>Chọn loại phụ kiện:</h5>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+
+    <a href="?type=all{% if price_range %}&price={{ price_range }}{% endif %}" class="filter-btn {% if not current_series or current_series == 'all' %}active{% endif %}">Tất cả phụ kiện</a>
+
+        <button id="openFilterBtn" class="tgdd-popup-trigger {% if is_filtering %}active{% endif %}">
+            <i class="fa-solid fa-filter me-1"></i> Bộ lọc nâng cao
+            {% if is_filtering %}<span class="badge bg-danger ms-1">!</span>{% endif %}
+        </button>
+
+
+    <a href="?type=sac-cap{% if price_range %}&price={{ price_range }}{% endif %}" class="filter-btn {% if current_series == 'sac-cap' or current_series == 'Cu_Sac' or current_series == 'Cap_Sac' %}active{% endif %}">Sạc, cáp</a>
+    <a href="?type=Op_Lung{% if price_range %}&price={{ price_range }}{% endif %}" class="filter-btn {% if current_series == 'Op_Lung' or current_series == 'op-lung-bao-da' %}active{% endif %}">Ốp lưng / Bao da</a>
+    <a href="?type=Du_Phong{% if price_range %}&price={{ price_range }}{% endif %}" class="filter-btn {% if current_series == 'Du_Phong' or current_series == 'sac-du-phong' %}active{% endif %}">Sạc dự phòng</a>
+    <a href="?type=Bao_Ve_Man_Hinh{% if price_range %}&price={{ price_range }}{% endif %}" class="filter-btn {% if current_series == 'Bao_Ve_Man_Hinh' or current_series == 'bao-ve-man-hinh' %}active{% endif %}">Bảo vệ màn hình</a>
+    <a href="?type=Phu_Kien_Buds{% if price_range %}&price={{ price_range }}{% endif %}" class="filter-btn {% if current_series == 'Phu_Kien_Buds' or current_series == 'phu-kien-buds' %}active{% endif %}">Phụ kiện Buds</a>
+    <a href="?type=Phu_Kien_Watch{% if price_range %}&price={{ price_range }}{% endif %}" class="filter-btn {% if current_series == 'Phu_Kien_Watch' or current_series == 'phu-kien-watch' %}active{% endif %}">Phụ kiện Watch</a>
+    <a href="?type=Thiet_Bi_Dinh_Vi{% if price_range %}&price={{ price_range }}{% endif %}" class="filter-btn {% if current_series == 'Thiet_Bi_Dinh_Vi' or current_series == 'thiet-bi-dinh-vi' %}active{% endif %}">Thiết bị định vị</a>
+
+        {% if is_filtering %}
+            <a href="?{% if current_series %}series={{ current_series }}{% endif %}" class="filter-btn clear-advanced-btn">Xóa bộ lọc nâng cao ✕</a>
+        {% endif %}
+    </div>
+</div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        {% for item in phu_kien_products %}
+        <div class="col">
+            <a href="{% url 'product_detail' item.slug %}" class="text-decoration-none text-dark d-block h-100">
+                <div class="product-card text-center">
+                    <span class="badge-instock"><i class="fa-solid fa-shield text-success"></i> 100% Authen</span>
+                    <div class="product-img-box">
+                        {% if item.image %}
+                            <img src="{{ item.image.url }}" alt="{{ item.name }}" class="img-fluid" style="max-height: 100%;">
+                        {% endif %}
+                    </div>
+                    <h3 class="product-title">{{ item.name }}</h3>
+                    <div class="text-center">
+                        <span class="price-current">{{ item.price|intcomma }}₫</span><br>
+                        {% if item.old_price %}
+                            <span class="price-old">{{ item.old_price|intcomma }}₫</span>
+                        {% else %}
+                            <span class="price-old">&nbsp;</span>
+                        {% endif %}
+                    </div>
+                    <button class="btn-buy">Mua ngay</button>
+                </div>
+            </a>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5 w-100">
+            <p class="text-muted fw-semibold fs-5"><i class="fa-solid fa-magnifying-glass me-2"></i>Không tìm thấy phụ kiện nào khớp với lựa chọn hiện tại.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="filterModal" class="tgdd-modal">
+    <div class="tgdd-modal-content">
+        <div class="tgdd-modal-header">
+            <h3>Lọc giá phụ kiện</h3>
+            <span id="closeFilterBtn" class="tgdd-close"><i class="fa-solid fa-xmark me-1"></i> Đóng</span>
+        </div>
+
+        <form method="GET" action="" id="popupFilterForm">
+            {% if current_series %}
+                <input type="hidden" name="series" value="{{ current_series }}">
+            {% endif %}
+
+            <div class="tgdd-modal-body">
+                <div class="filter-group">
+                    <h4>Chọn tầm giá mong muốn</h4>
+                    <div class="filter-options">
+                        <label class="opt-label {% if price_range == 'duoi-300k' %}active{% endif %}">
+                            <input type="radio" name="price" value="duoi-300k" {% if price_range == 'duoi-300k' %}checked{% endif %}> Dưới 300k
+                        </label>
+                        <label class="opt-label {% if price_range == '300k-700k' %}active{% endif %}">
+                            <input type="radio" name="price" value="300k-700k" {% if price_range == '300k-700k' %}checked{% endif %}> 300k - 700k
+                        </label>
+                        <label class="opt-label {% if price_range == 'tren-700k' %}active{% endif %}">
+                            <input type="radio" name="price" value="tren-700k" {% if price_range == 'tren-700k' %}checked{% endif %}> Trên 700k
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tgdd-modal-footer">
+                <button type="button" id="resetFormBtn" class="btn-clear-all">Bỏ chọn</button>
+                <button type="submit" class="btn-submit-filter">Xem kết quả</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById("filterModal");
+    const openBtn = document.getElementById("openFilterBtn");
+    const closeBtn = document.getElementById("closeFilterBtn");
+    const resetBtn = document.getElementById("resetFormBtn");
+    const labels = document.querySelectorAll('.opt-label');
+
+    if (openBtn) openBtn.onclick = function() { modal.style.display = "block"; }
+    if (closeBtn) closeBtn.onclick = function() { modal.style.display = "none"; }
+    window.onclick = function(event) { if (event.target == modal) { modal.style.display = "none"; } }
+
+    labels.forEach(label => {
+        label.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) {
+                const name = radio.getAttribute('name');
+                document.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+                    input.parentElement.classList.remove('active');
+                });
+                this.classList.add('active');
+            }
+        });
+    });
+
+    if (resetBtn) {
+        resetBtn.onclick = function() {
+            document.querySelectorAll('.opt-label input').forEach(input => { input.checked = false; });
+            labels.forEach(label => { label.classList.remove('active'); });
+        }
+    }
+</script>
+{% endblock %}

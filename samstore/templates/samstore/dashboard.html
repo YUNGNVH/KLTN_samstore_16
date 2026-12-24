@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Trị SamStore Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f4f6f9; color: #333; }
+        .admin-header { background: #fff; border-bottom: 1px solid #e3e6f0; padding: 12px 25px; }
+
+        /* SIDEBAR STYLING */
+        .sidebar-card { background: #fff; border-radius: 16px; border: 1px solid #e3e6f0; padding: 18px 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.02); }
+        .sidebar-title { font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #1a73e8; margin-top: 18px; margin-bottom: 8px; border-bottom: 1px solid #edf2f7; padding-bottom: 4px; }
+        .sidebar-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px dashed #edf2f7; border-radius: 8px; transition: all 0.2s; }
+        .sidebar-item:hover { background-color: #f7fafc; }
+        .sidebar-link { font-size: 0.88rem; font-weight: 600; color: #4a5568; text-decoration: none; flex-grow: 1; transition: color 0.2s; }
+        .sidebar-link:hover { color: #1a73e8; }
+        .sidebar-actions { display: flex; gap: 4px; }
+        .btn-action-icon { width: 26px; height: 26px; border-radius: 6px; background-color: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 0.72rem; transition: 0.2s; }
+        .btn-action-icon:hover { background-color: #1a73e8; color: #ffffff; }
+
+        .highlight-chat {
+            background-color: #ebf8ff;
+            border-left: 3px solid #3182ce;
+            border-radius: 8px;
+        }
+        .highlight-chat:hover {
+            background-color: #ebf8ff !important;
+        }
+
+        /* KPI CARDS BO VIỀN MỀM MẠI */
+        .card-stat {
+            border: 1px solid rgba(0,0,0,0.04);
+            border-radius: 16px !important;
+            transition: all 0.25s ease;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04) !important;
+        }
+        .card-stat:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 22px rgba(0,0,0,0.12) !important;
+        }
+
+        .bg-users { background: linear-gradient(135deg, #1e3c72, #2a5298); }
+        .bg-orders { background: linear-gradient(135deg, #2b5876, #4e4376); }
+        .bg-revenue { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .bg-success-custom { background: linear-gradient(135deg, #00b09b, #96c93d); }
+        .bg-pending { background: linear-gradient(135deg, #f5af19, #f12711); }
+        .bg-rate { background: linear-gradient(135deg, #8e2de2, #4a00e0); }
+        .bg-danger-custom { background: linear-gradient(135deg, #ff416c, #ff4b2b); }
+
+        .chart-container { background: #fff; border-radius: 16px; border: 1px solid #e3e6f0; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.02); min-height: 350px; }
+        .btn-filter-quick { padding: 5px 12px; font-size: 12px; border: 1px solid #1a73e8; background: #fff; color: #1a73e8; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-filter-quick.active, .btn-filter-quick:hover { background: #1a73e8; color: #fff; }
+        .product-hover:hover { background-color: #f8f9fa; }
+        .order-row-click { cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER QUẢN TRỊ -->
+    <header class="admin-header d-flex justify-content-between align-items-center shadow-sm sticky-top">
+        <div class="d-flex align-items-center">
+            <a href="/dashboard/" class="m-0 fw-bold text-primary text-decoration-none" style="font-size: 1.25rem;">
+                <i class="fa-solid fa-gauge me-2"></i>SamStore Pro
+            </a>
+            <a href="{% url 'home' %}" class="btn btn-sm btn-outline-secondary ms-4"><i class="fa-solid fa-arrow-left me-1"></i>Về trang chủ</a>
+        </div>
+
+        <div class="d-flex align-items-center">
+<!-- 🔥 ICON CHUÔNG THÔNG BÁO KIỂU FACEBOOK (DROPDOWN) -->
+<div class="dropdown me-3">
+    <button class="btn btn-light position-relative border btn-sm rounded-circle p-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="width: 36px; height: 36px;" title="Thông báo đơn hàng" onclick="markNotificationsRead()">
+        <i class="fa-solid fa-bell text-secondary"></i>
+        {% if unread_notif_count > 0 %}
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notification-badge" style="font-size: 10px;">
+                {{ unread_notif_count }}
+            </span>
+        {% endif %}
+    </button>
+    <div class="dropdown-menu dropdown-menu-end shadow border-0 py-0 overflow-hidden" style="width: 320px; border-radius: 12px;">
+        <div class="bg-light px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark" style="font-size: 0.85rem;">Thông báo đơn hàng mới</span>
+            <span class="text-muted" style="font-size: 0.75rem;">Mới nhất</span>
+        </div>
+        <div id="notification-list" style="max-height: 300px; overflow-y: auto;">
+            {% for notif in admin_notifications %}
+            <a class="dropdown-item px-3 py-2 border-bottom text-wrap {% if not notif.is_read %}bg-light{% endif %}" href="{% if notif.order_id %}{% url 'custom_admin_dashboard' %}?order_id={{ notif.order_id }}#order-{{ notif.order_id }}{% else %}{% url 'custom_admin_dashboard' %}{% endif %}" style="font-size: 0.85rem;">
+                <div class="fw-semibold text-dark"><i class="fa-solid fa-cart-shopping text-primary me-1"></i>{{ notif.title }}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">{{ notif.message }}</div>
+                <small class="text-primary" style="font-size: 0.7rem;"><i class="fa-regular fa-clock me-1"></i>{{ notif.created_at|date:"H:i d/m/Y" }}</small>
+            </a>
+            {% empty %}
+            <div class="text-center text-muted py-3" style="font-size: 0.85rem;">Chưa có thông báo đơn hàng nào</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+            <!-- MENU TÀI KHOẢN ADMIN -->
+            <div class="dropdown">
+                <button class="btn btn-light dropdown-toggle fw-semibold border btn-sm" type="button" data-bs-toggle="dropdown">
+                    <i class="fa-solid fa-user-shield me-2 text-primary"></i>Admin SamStore
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                    <li><a class="dropdown-item text-danger p-2" href="{% url 'logout' %}"><i class="fa-solid fa-right-from-bracket me-2 ms-1"></i>Đăng xuất</a></li>
+                </ul>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid p-3 p-md-4">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-3" style="border-radius: 12px;" role="alert">
+                    <i class="fa-solid fa-circle-check me-2"></i>{{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="row g-4">
+
+            <!-- CỘT BÊN TRÁI: DANH MỤC QUẢN LÝ (SIDEBAR) -->
+            <div class="col-12 col-lg-3 col-xl-3">
+                <div class="sidebar-card shadow-sm sticky-top" style="top: 75px;">
+                    <div class="d-flex align-items-center mb-2 pb-2 border-bottom">
+                        <i class="fa-solid fa-square-poll-vertical text-primary fs-5 me-2"></i>
+                        <h6 class="m-0 fw-bold text-dark" style="font-size: 0.95rem;">DANH MỤC QUẢN LÝ</h6>
+                    </div>
+
+                    <div class="sidebar-item highlight-chat my-2">
+                        <a href="{% url 'admin_chat_dashboard' %}" class="sidebar-link text-primary fw-bold">
+                            <i class="fa-solid fa-comments me-2 text-primary"></i>Chat CSKH Realtime
+                        </a>
+                        <span class="badge bg-danger rounded-pill" id="unread-count">Mới</span>
+                    </div>
+                        <a href="{% url 'admin_newsletter_coupons' %}" class="btn btn-outline-primary w-100 text-start mb-2 fw-semibold">
+                            <i class="fa-solid fa-envelope-open-text me-2"></i> Gửi Coupon Nhận Tin
+                        </a>
+                    <!-- MỤC OTP_STATIC -->
+                    <div class="sidebar-title">OTP_STATIC</div>
+                    <div class="sidebar-item">
+                        <a href="/admin/otp_static/staticdevice/" class="sidebar-link">Static devices</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/otp_static/staticdevice/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/otp_static/staticdevice/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- MỤC OTP_TOTP -->
+                    <div class="sidebar-title">OTP_TOTP</div>
+                    <div class="sidebar-item">
+                        <a href="/admin/otp_totp/totpdevice/" class="sidebar-link">TOTP devices</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/otp_totp/totpdevice/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/otp_totp/totpdevice/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- MỤC SAMSTORE -->
+                    <div class="sidebar-title">SAMSTORE</div>
+                    <div class="sidebar-item">
+                        <a href="/admin/samstore/coupon/" class="sidebar-link">Coupons</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/samstore/coupon/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/samstore/coupon/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+                    <div class="sidebar-item">
+                        <a href="/admin/samstore/article/" class="sidebar-link">Bài viết</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/samstore/article/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/samstore/article/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- 🔥 ĐÃ THÊM MỤC BÌNH LUẬN & ĐÁNH GIÁ TRỎ ĐÚNG URL ADMIN REVIEW -->
+                    <div class="sidebar-item">
+                        <a href="/admin/samstore/review/" class="sidebar-link">Bình luận & Đánh giá</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/samstore/review/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/samstore/review/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-item">
+                        <a href="/admin/samstore/articlecategory/" class="sidebar-link">Danh mục bài viết</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/samstore/articlecategory/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/samstore/articlecategory/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+                    <div class="sidebar-item">
+                        <a href="/admin/samstore/category/" class="sidebar-link">Danh mục sản phẩm</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/samstore/category/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/samstore/category/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+                    <div class="sidebar-item">
+                        <a href="/admin/samstore/service/" class="sidebar-link">Dịch vụ</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/samstore/service/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/samstore/service/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+                    <div class="sidebar-item">
+                        <a href="http://127.0.0.1:8000/admin/samstore/newslettersubscriber/" class="sidebar-link">Người đăng ký nhận tin</a>
+                        <div class="sidebar-actions">
+                            <a href="http://127.0.0.1:8000/admin/samstore/newslettersubscriber/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="http://127.0.0.1:8000/admin/samstore/newslettersubscriber/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+                    <div class="sidebar-item">
+                        <a href="/admin/samstore/productbundle/" class="sidebar-link">Product bundles</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/samstore/productbundle/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/samstore/productbundle/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+                    <div class="sidebar-item">
+                        <a href="/admin/samstore/product/" class="sidebar-link">Sản phẩm</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/samstore/product/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/samstore/product/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- MỤC XÁC THỰC VÀ ỦY QUYỀN -->
+                    <div class="sidebar-title">XÁC THỰC VÀ ỦY QUYỀN</div>
+                    <div class="sidebar-item">
+                        <a href="/admin/auth/group/" class="sidebar-link">Các nhóm</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/auth/group/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/auth/group/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+                    <div class="sidebar-item">
+                        <a href="/admin/auth/user/" class="sidebar-link">Người sử dụng</a>
+                        <div class="sidebar-actions">
+                            <a href="/admin/auth/user/add/" class="btn-action-icon" title="Thêm"><i class="fa-solid fa-plus"></i></a>
+                            <a href="/admin/auth/user/" class="btn-action-icon" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT BÊN PHẢI: NỘI DUNG DASHBOARD MAIN -->
+            <div class="col-12 col-lg-9 col-xl-9">
+
+                <!-- BỘ LỌC THỜI GIAN -->
+                <div class="card shadow-sm border-0 mb-4" style="border-radius: 16px;">
+                    <div class="card-body p-3">
+                        <form method="GET" action="" id="filterForm" class="m-0 p-0">
+                            <input type="hidden" name="filter_type" id="filterTypeInput" value="{{ filter_type }}">
+                            {% if status_filter and status_filter != 'all' %}
+                                <input type="hidden" name="status" value="{{ status_filter }}">
+                            {% endif %}
+
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span style="font-size: 13px; font-weight: bold;">Năm:</span>
+                                        <select name="dash_year" id="dashYearSelect" class="form-select form-select-sm" style="width: auto; border-radius: 8px;" onchange="document.getElementById('filterForm').submit()">
+                                            <option value="2026" {% if request.GET.dash_year == '2026' or not request.GET.dash_year %}selected{% endif %}>2026</option>
+                                            <option value="2025" {% if request.GET.dash_year == '2025' %}selected{% endif %}>2025</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span style="font-size: 13px; font-weight: bold;">Quý:</span>
+                                        <select name="dash_quarter" id="dashQuarterSelect" class="form-select form-select-sm" style="width: auto; border-radius: 8px;" onchange="clearDashMonth(); document.getElementById('filterForm').submit()">
+                                            <option value="">-- Cả Năm --</option>
+                                            <option value="1" {% if request.GET.dash_quarter == '1' %}selected{% endif %}>Quý 1</option>
+                                            <option value="2" {% if request.GET.dash_quarter == '2' %}selected{% endif %}>Quý 2</option>
+                                            <option value="3" {% if request.GET.dash_quarter == '3' %}selected{% endif %}>Quý 3</option>
+                                            <option value="4" {% if request.GET.dash_quarter == '4' %}selected{% endif %}>Quý 4</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span style="font-size: 13px; font-weight: bold;">Tháng:</span>
+                                        <select name="dash_month" id="dashMonthSelect" class="form-select form-select-sm" style="width: auto; border-radius: 8px;" onchange="clearDashQuarter(); document.getElementById('filterForm').submit()">
+                                            <option value="">-- Chọn Tháng --</option>
+                                            <option value="1" {% if request.GET.dash_month == '1' %}selected{% endif %}>Tháng 1</option>
+                                            <option value="2" {% if request.GET.dash_month == '2' %}selected{% endif %}>Tháng 2</option>
+                                            <option value="3" {% if request.GET.dash_month == '3' %}selected{% endif %}>Tháng 3</option>
+                                            <option value="4" {% if request.GET.dash_month == '4' %}selected{% endif %}>Tháng 4</option>
+                                            <option value="5" {% if request.GET.dash_month == '5' %}selected{% endif %}>Tháng 5</option>
+                                            <option value="6" {% if request.GET.dash_month == '6' %}selected{% endif %}>Tháng 6</option>
+                                            <option value="7" {% if request.GET.dash_month == '7' %}selected{% endif %}>Tháng 7</option>
+                                            <option value="8" {% if request.GET.dash_month == '8' %}selected{% endif %}>Tháng 8</option>
+                                            <option value="9" {% if request.GET.dash_month == '9' %}selected{% endif %}>Tháng 9</option>
+                                            <option value="10" {% if request.GET.dash_month == '10' %}selected{% endif %}>Tháng 10</option>
+                                            <option value="11" {% if request.GET.dash_month == '11' %}selected{% endif %}>Tháng 11</option>
+                                            <option value="12" {% if request.GET.dash_month == '12' %}selected{% endif %}>Tháng 12</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-1 flex-wrap">
+                                    <span style="font-size: 12px;">Từ</span>
+                                    <input type="date" name="start_date" value="{{ start_date }}" class="form-control form-control-sm" style="width: auto; border-radius: 8px;">
+                                    <span style="font-size: 12px;">đến</span>
+                                    <input type="date" name="end_date" value="{{ end_date }}" class="form-control form-control-sm" style="width: auto; border-radius: 8px;">
+
+                                    <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3" style="border-radius: 8px;">
+                                        <i class="fa-solid fa-filter me-1"></i>Lọc
+                                    </button>
+
+                                    <a href="{% url 'export_revenue_excel' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-success fw-semibold px-3" style="border-radius: 8px;">
+                                        <i class="fas fa-file-excel me-1"></i>Xuất Excel
+                                    </a>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-1">
+                                    <button type="button" onclick="setQuickFilter('all')" class="btn-filter-quick {% if filter_type == 'all' or not filter_type %}active{% endif %}">Tổng</button>
+                                    <button type="button" onclick="setQuickFilter('day')" class="btn-filter-quick {% if filter_type == 'day' %}active{% endif %}">Ngày</button>
+                                    <button type="button" onclick="setQuickFilter('month')" class="btn-filter-quick {% if filter_type == 'month' and not request.GET.dash_month %}active{% endif %}">Tháng</button>
+                                    <button type="button" onclick="setQuickFilter('quarter')" class="btn-filter-quick {% if filter_type == 'quarter' and not request.GET.dash_quarter %}active{% endif %}">Quý</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- BỘ CARD THỐNG KÊ KPI (HÀNG 1) -->
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <a href="/admin/auth/user/" class="text-decoration-none">
+                            <div class="card-stat bg-users p-3 shadow-sm">
+                                <h6 class="text-white-50 text-uppercase fw-bold mb-1" style="font-size: 0.72rem;">👥 Khách hàng</h6>
+                                <h3 class="fw-bold m-0 text-white">{{ total_users|default:0 }}</h3>
+                                <i class="fa-solid fa-users position-absolute text-white-50" style="right: 15px; bottom: 12px; font-size: 2rem; opacity: 0.2;"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <a href="?status=all" class="text-decoration-none">
+                            <div class="card-stat bg-orders p-3 shadow-sm">
+                                <h6 class="text-white-50 text-uppercase fw-bold mb-1" style="font-size: 0.72rem;">📦 Tổng đơn đặt</h6>
+                                <h3 class="fw-bold m-0 text-white">{{ tong_don_hang|default:0 }} đơn</h3>
+                                <i class="fa-solid fa-cart-shopping position-absolute text-white-50" style="right: 15px; bottom: 12px; font-size: 2rem; opacity: 0.2;"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="card-stat bg-revenue p-3 shadow-sm">
+                            <h6 class="text-white-50 text-uppercase fw-bold mb-1" style="font-size: 0.72rem;">💵 Doanh thu</h6>
+                            <h3 class="fw-bold m-0 text-white" style="font-size: 1.4rem;">{{ tong_doanh_thu|floatformat:0 }} VNĐ</h3>
+                            <i class="fa-solid fa-sack-dollar position-absolute text-white-50" style="right: 15px; bottom: 12px; font-size: 2rem; opacity: 0.2;"></i>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <a href="?status=completed" class="text-decoration-none">
+                            <div class="card-stat bg-success-custom p-3 shadow-sm">
+                                <h6 class="text-white-50 text-uppercase fw-bold mb-1" style="font-size: 0.72rem;">✅ Đã xác nhận</h6>
+                                <h3 class="fw-bold m-0 text-white">{{ da_xac_nhan_count|default:0 }} đơn</h3>
+                                <i class="fa-solid fa-circle-check position-absolute text-white-50" style="right: 15px; bottom: 12px; font-size: 2rem; opacity: 0.2;"></i>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- BỘ CARD THỐNG KÊ KPI (HÀNG 2) -->
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-3">
+                        <a href="?status=pending" class="text-decoration-none">
+                            <div class="card-stat bg-pending p-3 shadow-sm">
+                                <h6 class="text-white-50 text-uppercase fw-bold mb-1" style="font-size: 0.72rem;">⏳ Chưa thanh toán / Chờ xử lý</h6>
+                                <h3 class="fw-bold m-0 text-white">{{ chua_xu_ly|default:0 }} đơn</h3>
+                                <i class="fa-solid fa-clock position-absolute text-white-50" style="right: 15px; bottom: 12px; font-size: 2rem; opacity: 0.2;"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <div class="card-stat bg-rate p-3 shadow-sm">
+                            <h6 class="text-white-50 text-uppercase fw-bold mb-1" style="font-size: 0.72rem;">📉 Tỉ lệ hủy đơn (%)</h6>
+                            <h3 class="fw-bold m-0 text-white">{{ cancelled_rate|default:0 }}%</h3>
+                            <i class="fa-solid fa-chart-line-down position-absolute text-white-50" style="right: 15px; bottom: 12px; font-size: 2rem; opacity: 0.2;"></i>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <a href="?status=canceled" class="text-decoration-none">
+                            <div class="card-stat bg-danger-custom p-3 shadow-sm">
+                                <h6 class="text-white-50 text-uppercase fw-bold mb-1" style="font-size: 0.72rem;">❌ Đơn đã hủy</h6>
+                                <h3 class="fw-bold m-0 text-white">{{ da_huy_count|default:0 }} đơn</h3>
+                                <i class="fa-solid fa-circle-xmark position-absolute text-white-50" style="right: 15px; bottom: 12px; font-size: 2rem; opacity: 0.2;"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- CARD CẢNH BÁO TỒN KHO THẤP -->
+                    <div class="col-12 col-md-3">
+                        <div class="card-stat p-3 shadow-sm" style="background: linear-gradient(135deg, #ff416c, #ff4b2b);">
+                            <h6 class="text-white-50 text-uppercase fw-bold mb-1" style="font-size: 0.72rem;">⚠️ Sắp Hết Hàng (≤ {{ low_stock_threshold|default:5 }})</h6>
+                            <h3 class="fw-bold m-0 text-white">{{ low_stock_count|default:0 }} sản phẩm</h3>
+                            <i class="fa-solid fa-triangle-exclamation position-absolute text-white-50" style="right: 15px; bottom: 12px; font-size: 2rem; opacity: 0.2;"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHU VỰC BIỂU ĐỒ XU HƯỚNG THEO THỜI GIAN -->
+                <div class="row mb-4">
+                    <div class="col-12 col-xl-7 mb-4 mb-xl-0">
+                        <div class="chart-container">
+                            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-chart-line text-success me-2"></i>Doanh Thu Theo Thời Gian</h6>
+                            <div style="height: 300px; position: relative;">
+                                <canvas id="revenueTimeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-xl-5">
+                        <div class="chart-container">
+                            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-chart-column text-primary me-2"></i>Trạng Thái Thanh Toán Theo Thời Gian</h6>
+                            <div style="height: 300px; position: relative;">
+                                <canvas id="statusTimeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BẢNG DANH SÁCH ĐƠN HÀNG -->
+                <div class="card shadow-sm border-0 mb-4" style="border-radius: 16px;">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                            <h6 class="fw-bold m-0 text-secondary">
+                                <i class="fa-solid fa-clock-rotate-left me-2"></i>Danh sách đơn hàng
+                                {% with status_val=request.GET.status|default:'all' %}
+                                    {% if status_val.lower == 'completed' %}
+                                        <span class="text-success">(Đã xác nhận)</span>
+                                    {% elif status_val.lower == 'canceled' or status_val.lower == 'cancelled' %}
+                                        <span class="text-danger">(Đã hủy)</span>
+                                    {% elif status_val.lower == 'pending' %}
+                                        <span class="text-warning">(Chưa thanh toán)</span>
+                                    {% else %}
+                                        <span class="text-primary">(Tất cả)</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </h6>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <form method="GET" action="" class="d-inline-flex align-items-center gap-1 m-0">
+                                    {% if request.GET.status %}
+                                        <input type="hidden" name="status" value="{{ request.GET.status }}">
+                                    {% endif %}
+                                    {% if request.GET.dash_year %}
+                                        <input type="hidden" name="dash_year" value="{{ request.GET.dash_year }}">
+                                    {% endif %}
+                                    {% if request.GET.dash_quarter %}
+                                        <input type="hidden" name="dash_quarter" value="{{ request.GET.dash_quarter }}">
+                                    {% endif %}
+                                    {% if request.GET.dash_month %}
+                                        <input type="hidden" name="dash_month" value="{{ request.GET.dash_month }}">
+                                    {% endif %}
+                                    {% if request.GET.filter_type %}
+                                        <input type="hidden" name="filter_type" value="{{ request.GET.filter_type }}">
+                                    {% endif %}
+                                    <input type="text" name="q" value="{{ request.GET.q|default:'' }}" class="form-control form-control-sm" style="width: 155px; border-radius: 8px;" placeholder="Tìm mã đơn (VD: 169)">
+                                    {% if request.GET.q %}
+                                        <a href="?{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}{% if request.GET.dash_year %}dash_year={{ request.GET.dash_year }}&{% endif %}{% if request.GET.dash_quarter %}dash_quarter={{ request.GET.dash_quarter }}&{% endif %}{% if request.GET.dash_month %}dash_month={{ request.GET.dash_month }}&{% endif %}{% if request.GET.filter_type %}filter_type={{ request.GET.filter_type }}{% endif %}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="border-radius: 6px;" title="Xóa tìm kiếm"><i class="fa-solid fa-xmark"></i></a>
+                                    {% endif %}
+                                </form>
+                                <span class="badge bg-light text-dark border" style="border-radius: 8px;">
+                                    {{ recent_orders|length }} / {{ recent_orders.paginator.count }} đơn
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" style="font-size: 0.88rem;">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Mã đơn</th>
+                                        <th>Khách hàng</th>
+                                        <th>Số Điện Thoại</th>
+                                        <th>Tổng tiền</th>
+                                        <th>Trạng thái đơn</th>
+                                        <th>Thanh toán</th>
+                                        <th>Ngày đặt</th>
+                                        <th style="width: 130px;">Cập nhật</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in recent_orders %}
+                                    <tr id="order-{{ order.id }}" class="order-row-click" data-bs-toggle="collapse" data-bs-target="#adminOrderCollapse{{ order.id }}" aria-expanded="false">
+                                        <td><strong>#{{ order.id }}</strong> <i class="fa-solid fa-chevron-down small text-muted ms-1"></i></td>
+                                        <td>
+                                            <div class="fw-semibold">{{ order.full_name }}</div>
+                                            <small class="text-muted" style="font-size: 0.75rem;">{{ order.email }}</small>
+                                        </td>
+                                        <td>{{ order.phone }}</td>
+                                        <td class="fw-bold text-dark">{{ order.get_total_cost|floatformat:0 }} VNĐ</td>
+
+                                        <td>
+                                            {% with status=order.status|lower %}
+                                                {% if status == 'pending' or status == 'chờ xử lý' %}
+                                                    <span class="badge rounded-pill" style="background-color: #fef3c7; color: #d97706; font-weight: 500; padding: 6px 12px;">Chờ xử lý</span>
+                                                {% elif status == 'processing' or status == 'đã xác nhận' or status == 'xác nhận' %}
+                                                    <span class="badge rounded-pill" style="background-color: #e0f2fe; color: #0284c7; font-weight: 500; padding: 6px 12px;">Đã xác nhận</span>
+                                                {% elif status == 'shipped' or status == 'đang giao' %}
+                                                    <span class="badge rounded-pill" style="background-color: #e0e7ff; color: #4338ca; font-weight: 500; padding: 6px 12px;">Đang giao</span>
+                                                {% elif status == 'delivered' or status == 'completed' or status == 'đã giao' %}
+                                                    <span class="badge rounded-pill" style="background-color: #d1fae5; color: #059669; font-weight: 500; padding: 6px 12px;">Đã giao</span>
+                                                {% elif status == 'canceled' or status == 'cancelled' or status == 'hủy đơn' or status == 'đã hủy' %}
+                                                    <span class="badge rounded-pill" style="background-color: #fee2e2; color: #dc2626; font-weight: 500; padding: 6px 12px;">Đã hủy</span>
+                                                {% else %}
+                                                    <span class="badge rounded-pill" style="background-color: #f3f4f6; color: #374151; font-weight: 500; padding: 6px 12px;">{{ order.status }}</span>
+                                                {% endif %}
+                                            {% endwith %}
+                                        </td>
+
+                                        <td>
+                                            {% if order.is_paid or order.paid or order.payment_status.lower == 'paid' or order.payment_status.lower == 'completed' or order.status.lower == 'completed' %}
+                                                <span class="badge bg-success-subtle text-success px-2 py-1 rounded-pill">
+                                                    <i class="fa-solid fa-circle-check me-1"></i>Đã thanh toán
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-warning-subtle text-warning px-2 py-1 rounded-pill">
+                                                    <i class="fa-solid fa-clock me-1"></i>Chưa thanh toán
+                                                </span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td><small class="text-muted">{{ order.created_at|date:"d/m/Y H:i" }}</small></td>
+
+                                        <td onclick="event.stopPropagation();">
+                                            <form action="{% url 'admin_update_order' order.id %}" method="POST" class="m-0" onclick="event.stopPropagation();">
+                                                {% csrf_token %}
+                                                {% with status=order.status|lower %}
+                                                <select name="status" class="form-select form-select-sm" style="border-radius: 6px;" onchange="this.form.submit()" onclick="event.stopPropagation();">
+                                                    <option value="">-- Chọn --</option>
+                                                    <option value="Pending" {% if status == 'pending' or status == 'chờ xử lý' %}selected{% endif %}>Chờ xử lý</option>
+                                                    <option value="Processing" {% if status == 'processing' or status == 'đã xác nhận' or status == 'xác nhận' %}selected{% endif %}>Đã xác nhận</option>
+                                                    <option value="Shipped" {% if status == 'shipped' or status == 'đang giao' %}selected{% endif %}>Đang giao</option>
+                                                    <option value="Delivered" {% if status == 'delivered' or status == 'completed' or status == 'đã giao' %}selected{% endif %}>Đã giao</option>
+                                                    <option value="Canceled" {% if status == 'canceled' or status == 'cancelled' or status == 'hủy đơn' or status == 'đã hủy' %}selected{% endif %}>Hủy đơn</option>
+                                                </select>
+                                                {% endwith %}
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="8" class="p-0 border-0">
+                                            <div class="collapse" id="adminOrderCollapse{{ order.id }}">
+                                                <div class="p-3 bg-light border-bottom">
+                                                    <div class="row g-2 mb-2 small">
+                                                        <div class="col-md-6">
+                                                            <div><span class="text-muted">Hình thức thanh toán:</span> <strong>{{ order.get_payment_method_display }}</strong></div>
+                                                            <div><span class="text-muted">Người nhận:</span> <strong>{{ order.full_name }} - {{ order.phone }}</strong></div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <div><span class="text-muted">Địa chỉ giao hàng:</span> <strong>{{ order.address }}</strong></div>
+                                                            {% if order.discount_amount > 0 %}
+                                                                <div class="text-success">Đã giảm <strong>{{ order.discount_amount|floatformat:0 }}đ</strong>{% if order.coupon_code %} (Mã: <strong>{{ order.coupon_code }}</strong>){% endif %}</div>
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                    <div class="bg-white rounded-3 border p-2">
+                                                        {% for item in order.items.all %}
+                                                        <div class="d-flex justify-content-between align-items-center py-2 px-2 {% if not forloop.last %}border-bottom{% endif %}">
+                                                            <div class="d-flex align-items-center gap-2">
+                                                                {% if item.product.image %}
+                                                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" style="width: 42px; height: 42px; object-fit: contain;" class="bg-white rounded p-1 border">
+                                                                {% endif %}
+                                                                <div>
+                                                                    <div class="fw-semibold text-dark">{{ item.product.name }}</div>
+                                                                    <small class="text-muted">Đơn giá: {{ item.formatted_price }}đ × {{ item.quantity }}</small>
+                                                                </div>
+                                                            </div>
+                                                            <div class="fw-bold text-danger">{{ item.formatted_cost }}đ</div>
+                                                        </div>
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted py-4">
+                                            <i class="fa-solid fa-box-open d-block mb-2 fs-3"></i>Không tìm thấy đơn hàng nào!
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- PHÂN TRANG -->
+                        {% if recent_orders.has_other_pages %}
+                        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                            <small class="text-muted">
+                                Hiển thị {{ recent_orders.start_index }} - {{ recent_orders.end_index }} / {{ recent_orders.paginator.count }}
+                            </small>
+                            <nav>
+                                <ul class="pagination pagination-sm mb-0">
+                                    {% if recent_orders.has_previous %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ recent_orders.previous_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.dash_year %}&dash_year={{ request.GET.dash_year }}{% endif %}{% if request.GET.dash_quarter %}&dash_quarter={{ request.GET.dash_quarter }}{% endif %}{% if request.GET.dash_month %}&dash_month={{ request.GET.dash_month }}{% endif %}{% if request.GET.filter_type %}&filter_type={{ request.GET.filter_type }}{% endif %}">Trước</a>
+                                        </li>
+                                    {% endif %}
+
+                                    {% for i in recent_orders.paginator.page_range %}
+                                        {% if recent_orders.number == i %}
+                                            <li class="page-item active"><span class="page-link">{{ i }}</span></li>
+                                        {% else %}
+                                            <li class="page-item">
+                                                <a class="page-link" href="?page={{ i }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.dash_year %}&dash_year={{ request.GET.dash_year }}{% endif %}{% if request.GET.dash_quarter %}&dash_quarter={{ request.GET.dash_quarter }}{% endif %}{% if request.GET.dash_month %}&dash_month={{ request.GET.dash_month }}{% endif %}{% if request.GET.filter_type %}&filter_type={{ request.GET.filter_type }}{% endif %}">{{ i }}</a>
+                                            </li>
+                                        {% endif %}
+                                    {% endfor %}
+
+                                    {% if recent_orders.has_next %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ recent_orders.next_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.dash_year %}&dash_year={{ request.GET.dash_year }}{% endif %}{% if request.GET.dash_quarter %}&dash_quarter={{ request.GET.dash_quarter }}{% endif %}{% if request.GET.dash_month %}&dash_month={{ request.GET.dash_month }}{% endif %}{% if request.GET.filter_type %}&filter_type={{ request.GET.filter_type }}{% endif %}">Sau</a>
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                        </div>
+                        {% endif %}
+
+                    </div>
+                </div>
+
+                <!-- BẢNG CẢNH BÁO SẢN PHẨM SẮP HẾT HÀNG -->
+                <div class="card shadow-sm border-0 mb-4" style="border-radius: 16px;">
+                    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                        <div class="d-flex align-items-center gap-3">
+                            <h6 class="fw-bold text-danger m-0">
+                                <i class="fa-solid fa-triangle-exclamation me-2"></i>Cảnh báo kho hàng sắp cạn
+                            </h6>
+                            <form method="POST" action="" class="d-inline-flex align-items-center gap-1 m-0">
+                                {% csrf_token %}
+                                <span class="text-muted" style="font-size: 12px;">(Ngưỡng: ≤</span>
+                                <input type="number" name="low_stock_threshold" value="{{ low_stock_threshold|default:5 }}" class="form-control form-control-sm text-center fw-bold text-danger py-0 px-1" style="width: 50px; height: 24px; font-size: 12px; border-radius: 4px;" min="0">
+                                <span class="text-muted" style="font-size: 12px;">)</span>
+                                <button type="submit" name="update_threshold" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px; height: 24px; border-radius: 4px;" title="Lưu thay đổi ngưỡng">Lưu</button>
+                            </form>
+                        </div>
+                        <span class="badge bg-danger rounded-pill">{{ low_stock_products|length }} sản phẩm</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" style="font-size: 0.88rem;">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Mã ID</th>
+                                        <th>Tên sản phẩm</th>
+                                        <th>Danh mục</th>
+                                        <th>Giá bán</th>
+                                        <th>Tồn kho hiện tại</th>
+                                        <th>Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for p in low_stock_products %}
+                                    <tr>
+                                        <td><strong>#{{ p.id }}</strong></td>
+                                        <td>
+                                            <div class="fw-semibold">{{ p.name }}</div>
+                                        </td>
+                                        <td>{{ p.category.name|default:"--" }}</td>
+                                        <td class="text-dark">{{ p.formatted_price }} VNĐ</td>
+                                        <td>
+                                            <span class="badge bg-danger px-2 py-1 fs-6">{{ p.stock }} cái</span>
+                                        </td>
+                                        <td>
+                                            {% if p.stock == 0 %}
+                                                <span class="badge bg-dark">Hết hàng</span>
+                                            {% else %}
+                                                <span class="badge bg-warning text-dark">Sắp hết</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-3">
+                                            <i class="fa-solid fa-circle-check text-success me-1"></i> Kho hàng vẫn đầy đủ, không có sản phẩm nào sắp hết!
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BIỂU ĐỒ BÁN CHẠY VÀ TOP LƯỢT XEM -->
+                <div class="row">
+                    <div class="col-lg-6 mb-4">
+                        <div class="chart-container">
+                            <h6 class="fw-bold text-secondary mb-3"><i class="fa-solid fa-chart-bar me-2 text-primary"></i>Top 5 Bán Chạy</h6>
+                            <div style="height: 250px; position: relative;">
+                                <canvas id="topProductsChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6 mb-4">
+                        <div class="chart-container">
+                            <h6 class="fw-bold text-secondary mb-3"><i class="fa-solid fa-chart-pie me-2 text-primary"></i>Tỉ Lệ Đơn Hàng</h6>
+                            <div style="height: 250px; position: relative;">
+                                <canvas id="orderStatusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 mb-4">
+                        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+                            <div class="card-header bg-white py-3 border-bottom" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                                <h6 class="fw-bold text-secondary m-0"><i class="fa-solid fa-eye me-2 text-primary"></i>Top Mẫu Sản Phẩm Xem Nhiều Nhất</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="list-group list-group-flush" style="border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; overflow: hidden;">
+                                    {% for p in top_viewed_products %}
+                                    <div class="list-group-item product-hover d-flex justify-content-between align-items-center py-2 px-3">
+                                        <div class="d-flex align-items-center">
+                                            <span class="badge bg-primary rounded-circle me-3" style="width: 22px; height: 22px; line-height: 15px;">{{ forloop.counter }}</span>
+                                            <div>
+                                                <a href="{% url 'product_detail' p.slug %}" target="_blank" class="fw-bold text-dark text-decoration-none" style="font-size: 0.9rem;">
+                                                    {{ p.name }} <i class="fa-solid fa-arrow-up-right-from-square ms-1 text-muted" style="font-size: 10px;"></i>
+                                                </a>
+                                                <div class="small text-muted">Giá: {{ p.price|floatformat:0 }} VNĐ</div>
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-info-subtle text-info fw-bold px-3 py-1 rounded-pill">
+                                            <i class="fa-regular fa-eye me-1"></i>{{ p.view_count|default:0 }} lượt
+                                        </span>
+                                    </div>
+                                    {% empty %}
+                                    <div class="p-3 text-center text-muted">Chưa có dữ liệu lượt xem.</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- KHUNG TOAST POP-UP THÔNG BÁO ĐƠN HÀNG MỚI (GÓC TRÊN BÊN PHẢI) -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;">
+        <div id="orderToast" class="toast hide border-0 shadow-lg rounded-4 overflow-hidden" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-primary text-white py-2">
+                <i class="fa-solid fa-bell me-2"></i>
+                <strong class="me-auto">Thông báo đơn hàng mới!</strong>
+                <small class="text-white-50">Vừa xong</small>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body bg-white text-dark p-3">
+                <p id="toastMessage" class="mb-2 fw-semibold">Bạn vừa nhận được một đơn hàng mới.</p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-danger fw-bold fs-5" id="toastPrice">0 VNĐ</span>
+                    <span class="badge bg-success">Thành công</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    function clearDashMonth() {
+        document.getElementById('dashMonthSelect').value = '';
+        document.getElementById('filterTypeInput').value = 'quarter';
+    }
+
+    function clearDashQuarter() {
+        document.getElementById('dashQuarterSelect').value = '';
+        document.getElementById('filterTypeInput').value = 'month';
+    }
+
+    function setQuickFilter(type) {
+        document.getElementById('filterTypeInput').value = type;
+        if (type !== 'day') {
+            const s = document.querySelector('input[name="start_date"]');
+            const e = document.querySelector('input[name="end_date"]');
+            if(s) s.value = '';
+            if(e) e.value = '';
+        }
+        if (type !== 'month') {
+            const m = document.getElementById('dashMonthSelect');
+            if(m) m.value = '';
+        }
+        if (type !== 'quarter') {
+            const q = document.getElementById('dashQuarterSelect');
+            if(q) q.value = '';
+        }
+        document.getElementById('filterForm').submit();
+    }
+
+    // DỮ LIỆU TỪ BACKEND CHO BIỂU ĐỒ XU HƯỚNG
+    const timeLabels = {{ time_labels_json|default:"[]"|safe }};
+    const revenueData = {{ revenue_data_json|default:"[]"|safe }};
+    const orderCountData = {{ order_count_data_json|default:"[]"|safe }};
+
+    const pendingByTime = {{ pending_by_time_json|default:"[]"|safe }};
+    const completedByTime = {{ completed_by_time_json|default:"[]"|safe }};
+    const canceledByTime = {{ canceled_by_time_json|default:"[]"|safe }};
+
+    // 1. BIỂU ĐỒ DOANH THU THEO THỜI GIAN
+    const ctxRev = document.getElementById('revenueTimeChart').getContext('2d');
+    new Chart(ctxRev, {
+        type: 'line',
+        data: {
+            labels: timeLabels,
+            datasets: [
+                {
+                    label: 'Doanh thu (đ)',
+                    data: revenueData,
+                    borderColor: '#00b09b',
+                    backgroundColor: '#00b09b',
+                    borderWidth: 3,
+                    tension: 0.2,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Số đơn đặt',
+                    data: orderCountData,
+                    borderColor: '#1a73e8',
+                    backgroundColor: '#1a73e8',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    tension: 0.2,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    ticks: {
+                        callback: function(value) { return value.toLocaleString('vi-VN') + 'đ'; }
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
+    });
+
+    // 2. BIỂU ĐỒ TRẠNG THÁI THANH TOÁN THEO THỜI GIAN
+    const ctxStatus = document.getElementById('statusTimeChart').getContext('2d');
+    new Chart(ctxStatus, {
+        type: 'bar',
+        data: {
+            labels: timeLabels,
+            datasets: [
+                {
+                    label: 'Chưa Thanh Toán',
+                    data: pendingByTime,
+                    backgroundColor: '#f5af19'
+                },
+                {
+                    label: 'Đã Thanh Toán',
+                    data: completedByTime,
+                    backgroundColor: '#00b09b'
+                },
+                {
+                    label: 'Đã Hủy',
+                    data: canceledByTime,
+                    backgroundColor: '#ff416c'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { stacked: true },
+                y: { stacked: true, beginAtZero: true }
+            }
+        }
+    });
+
+    // 3. BIỂU ĐỒ TOP BÁN CHẠY & TỶ LỆ ĐƠN HÀNG
+    const productNames = {{ product_names|default:"[]"|safe }};
+    const productCounts = {{ product_counts|default:"[]"|safe }};
+
+    const ctxBar = document.getElementById('topProductsChart').getContext('2d');
+    new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+            labels: productNames,
+            datasets: [{
+                label: 'Số lượng đã bán',
+                data: productCounts,
+                backgroundColor: '#1a73e8',
+                borderRadius: 6
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    const rawStatusLabels = {{ status_labels|default:"[]"|safe }};
+    const statusData = {{ status_data|default:"[]"|safe }};
+
+    const statusMapping = {
+        'Pending': 'Chờ xử lý',
+        'Processing': 'Đã xác nhận',
+        'Shipped': 'Đang giao',
+        'Delivered': 'Đã giao',
+        'Completed': 'Đã giao',
+        'Canceled': 'Đã hủy',
+        'Cancelled': 'Đã hủy'
+    };
+    const statusLabels = rawStatusLabels.map(label => statusMapping[label] || label);
+
+    const ctxPie = document.getElementById('orderStatusChart').getContext('2d');
+    new Chart(ctxPie, {
+        type: 'pie',
+        data: {
+            labels: statusLabels.length > 0 ? statusLabels : ['Chưa có dữ liệu'],
+            datasets: [{
+                data: statusData.length > 0 ? statusData : [0],
+                backgroundColor: ['#f5af19', '#11998e', '#ff416c', '#3b82f6', '#8b5cf6']
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    // 🔥 HÀM XỬ LÝ KHI BẤM VÀO ICON CHUÔNG (ẨN SỐ ĐỎ & LƯU DB)
+    function markNotificationsRead() {
+        const badge = document.getElementById('notification-badge');
+        if (badge && badge.style.display !== 'none') {
+            badge.style.display = 'none'; // Ẩn ngay lập tức trên giao diện
+
+            // Gửi request ngầm lên server Django để cập nhật is_read = True trong Database
+            fetch("{% url 'mark_notifications_read' %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                }
+            }).then(response => {
+                if (response.ok) {
+                    console.log("Đã cập nhật trạng thái thông báo thành 'Đã đọc' trong Database.");
+                }
+            }).catch(error => console.error('Lỗi kết nối:', error));
+        }
+    }
+
+    // 🚀 WEBSOCKET LẮNG NGHE ĐƠN HÀNG MỚI (TỰ ĐỘNG CẬP NHẬT TOAST + CHUÔNG + BADGE)
+    document.addEventListener("DOMContentLoaded", function() {
+        const params = new URLSearchParams(window.location.search);
+        const hashMatch = window.location.hash.match(/^#order-(\d+)$/);
+        const targetOrderId = params.get('order_id') || (hashMatch ? hashMatch[1] : null);
+        if (targetOrderId) {
+            const targetRow = document.getElementById(`order-${targetOrderId}`);
+            const targetCollapse = document.getElementById(`adminOrderCollapse${targetOrderId}`);
+            if (targetCollapse && typeof bootstrap !== 'undefined') {
+                bootstrap.Collapse.getOrCreateInstance(targetCollapse, { toggle: false }).show();
+            }
+            if (targetRow) {
+                targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        const wsProtocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+        const adminSocket = new WebSocket(
+            wsProtocol + window.location.host + '/ws/admin/notifications/'
+        );
+
+        adminSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+
+            // A. Hiện Toast Popup góc trên bên phải
+            document.getElementById('toastMessage').innerText = data.message;
+            document.getElementById('toastPrice').innerText = data.total_price + ' VNĐ';
+
+            const toastElement = document.getElementById('orderToast');
+            const toast = new bootstrap.Toast(toastElement, { delay: 6000 });
+            toast.show();
+
+            // B. 🔥 TỰ ĐỘNG BƠM ĐƠN HÀNG MỚI VÀO DROPDOWN CHUÔNG NGAY LẬP TỨC
+            const notifList = document.getElementById('notification-list');
+            if (notifList) {
+                const emptyMsg = notifList.querySelector('.text-center.text-muted');
+                if (emptyMsg) {
+                    emptyMsg.remove();
+                }
+
+                const now = new Date();
+                const timeString = String(now.getHours()).padStart(2, '0') + ':' +
+                                   String(now.getMinutes()).padStart(2, '0') + ' ' +
+                                   String(now.getDate()).padStart(2, '0') + '/' +
+                                   String(now.getMonth() + 1).padStart(2, '0') + '/' +
+                                   now.getFullYear();
+
+                const newA = document.createElement('a');
+                newA.className = "dropdown-item px-3 py-2 border-bottom text-wrap bg-light";
+                newA.href = data.order_id
+                    ? "{% url 'custom_admin_dashboard' %}?order_id=" + data.order_id + "#order-" + data.order_id
+                    : "{% url 'custom_admin_dashboard' %}";
+                newA.style.fontSize = "0.85rem";
+                newA.innerHTML = `
+                    <div class="fw-semibold text-dark"><i class="fa-solid fa-cart-shopping text-primary me-1"></i>Có đơn hàng mới!</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">Đơn hàng #${data.order_id} từ khách hàng ${data.customer_name}</div>
+                    <small class="text-primary" style="font-size: 0.7rem;"><i class="fa-regular fa-clock me-1"></i>${timeString}</small>
+                `;
+                notifList.prepend(newA);
+            }
+
+            // C. 🔥 TỰ ĐỘNG TĂNG SỐ ĐỎ TRÊN HUY HIỆU (BADGE) CỦA ICON CHUÔNG
+            const badge = document.getElementById('notification-badge');
+            if (badge) {
+                badge.style.display = 'inline-block';
+                let currentCount = parseInt(badge.innerText) || 0;
+                badge.innerText = currentCount + 1;
+            } else {
+                const bellBtn = document.querySelector('button[data-bs-toggle="dropdown"] .fa-bell');
+                if (bellBtn && bellBtn.parentElement) {
+                    const newBadge = document.createElement('span');
+                    newBadge.className = 'position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger';
+                    newBadge.id = 'notification-badge';
+                    newBadge.style.fontSize = '10px';
+                    newBadge.innerText = '1';
+                    bellBtn.parentElement.appendChild(newBadge);
+                }
+            }
+        };
+
+        adminSocket.onclose = function(e) {
+            console.error('WebSocket Admin thông báo đã ngắt kết nối.');
+        };
+    });
+</script>
+</body>
+</html>

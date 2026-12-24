@@ -1,0 +1,153 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{{ title }} | SamStore Pro Admin{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+
+<style>
+    :root, :root[data-theme="dark"], body[data-theme="dark"], html[data-theme="dark"] {
+        --primary: #1a73e8 !important;
+        --primary-fg: #ffffff !important;
+        --body-bg: #f4f6f9 !important;
+        --body-fg: #333333 !important;
+        --body-quiet-color: #5a6a85 !important;
+        --body-loud-color: #202124 !important;
+        --header-bg: #ffffff !important;
+        --header-fg: #333333 !important;
+        --header-link-color: #1a73e8 !important;
+        --breadcrumbs-bg: #ffffff !important;
+        --breadcrumbs-link-color: #1a73e8 !important;
+        --link-color: #1a73e8 !important;
+        --link-hover-color: #1155cc !important;
+    }
+
+    body #header {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        border-bottom: 1px solid #eaedf1 !important;
+        padding: 12px 20px !important;
+    }
+
+    body #header #branding h1,
+    body #header #branding h1 a,
+    body #header #branding h1 a:link,
+    body #header #branding h1 a:visited {
+        color: #1a73e8 !important;
+        font-weight: 700 !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        text-shadow: none !important;
+        text-decoration: none !important;
+        font-size: 20px !important;
+    }
+
+    body #user-tools,
+    body #user-tools a,
+    body #user-tools a:link,
+    body #header a {
+        color: #5a6a85 !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+    }
+    body #user-tools a:hover, body #header a:hover {
+        color: #1a73e8 !important;
+    }
+
+    body, #container, #main, .main {
+        background-color: #f4f6f9 !important;
+        background: #f4f6f9 !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        color: #333333 !important;
+    }
+
+    body .breadcrumbs {
+        background: #ffffff !important;
+        border: 1px solid #eaedf1 !important;
+        border-radius: 10px !important;
+        padding: 10px 20px !important;
+        color: #5a6a85 !important;
+        margin-bottom: 20px !important;
+    }
+    body .breadcrumbs a { color: #1a73e8 !important; font-weight: 600 !important; }
+
+    body #nav-sidebar {
+        background: #ffffff !important;
+        border-right: 1px solid #eaedf1 !important;
+    }
+    body #nav-sidebar th a, body #nav-sidebar th {
+        color: #4e5d6c !important;
+        font-weight: 600 !important;
+    }
+    body #nav-sidebar .module th a:hover {
+        color: #1a73e8 !important;
+    }
+    body #nav-sidebar caption, body #nav-sidebar .module h2 {
+        background: transparent !important;
+        color: #1a73e8 !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        border-bottom: 1px solid #eaedf1 !important;
+    }
+    body #nav-sidebar tr:hover td, body #nav-sidebar tr:hover th {
+        background-color: #f0f4f9 !important;
+    }
+    body #nav-sidebar tr:hover td a.addlink { background: #1a73e8 !important; color: #ffffff !important; }
+    body #nav-sidebar tr.current { background-color: #e8f0fe !important; }
+    body #nav-sidebar tr.current a { color: #1a73e8 !important; font-weight: 700 !important; }
+
+    body .change-form .form-row {
+        background: transparent !important;
+        border-bottom: 1px solid #eaedf1 !important;
+        padding: 16px 0 !important;
+    }
+    body .change-form .form-row label { color: #333333 !important; font-weight: 600 !important; }
+    body fieldset .required, body fieldset h2 { background: #f8f9fa !important; color: #333333 !important; }
+    body .change-form input[type="text"], body .change-form input[type="number"],
+    body .change-form select, body .change-form textarea {
+        background-color: #ffffff !important;
+        border: 1px solid #ced4da !important;
+        border-radius: 6px !important;
+        color: #333333 !important;
+        padding: 8px 12px !important;
+    }
+    body .submit-row {
+        background: #f8f9fa !important;
+        border: 1px solid #eaedf1 !important;
+        border-radius: 10px !important;
+    }
+    body .submit-row input[type="submit"] {
+        background: #1a73e8 !important;
+        border-radius: 6px !important;
+        font-weight: 600 !important;
+    }
+    body .submit-row input[type="submit"].default {
+        background: linear-gradient(135deg, #1a73e8, #1155cc) !important;
+    }
+
+    /* ==========================================================================
+       FIX MÀU CHỮ CỘT BÊN PHẢI (CHOSEN) TRONG WIDGET CHỌN NHIỀU
+       ========================================================================== */
+    .selector .selector-chosen h2,
+    .selector .selector-chosen label,
+    .selector .selector-chosen p,
+    .selector .selector-chosen span,
+    .selector .selector-chosen .selector-filter label {
+        color: #ffffff !important;
+    }
+    .selector .selector-chosen h2 {
+        background-color: #1a73e8 !important;
+        color: #ffffff !important;
+    }
+    .selector .selector-chosen .help,
+    .selector .selector-chosen p.help {
+        color: #f1f5f9 !important;
+    }
+</style>
+{% endblock %}
+
+{% block branding %}
+<h1 id="site-name"><a href="/dashboard/">SamStore Pro</a></h1>
+{% endblock %}
+```[cite: 9]

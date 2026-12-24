@@ -1,0 +1,61 @@
+{% extends 'samstore/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-decoration-none text-muted">Trang chủ</a></li>
+            <li class="breadcrumb-item active fw-bold text-dark" aria-current="page">Sản phẩm mới</li>
+        </ol>
+    </nav>
+
+    <div class="container mt-4 bg-white p-4 rounded-4 shadow-sm mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-dark pb-2 border-2">
+            <h2 class="fw-bold mb-0 fs-4">TẤT CẢ SẢN PHẨM MỚI</h2>
+            <span class="text-muted small fw-semibold">Cập nhật liên tục</span>
+        </div>
+
+        <div class="row">
+            {% if products %}
+                {% for p in products %}
+                <div class="col-md-3 mb-4">
+                    <a href="{% url 'product_detail' p.slug %}" class="text-decoration-none text-dark d-block h-100">
+                        <div class="card border-0 shadow-sm text-center p-3 h-100 product-card position-relative" style="border-radius: 12px;">
+
+                            <span class="position-absolute top-0 end-0 mt-3 me-3 border border-success text-success bg-white fw-bold rounded-1" style="font-size: 0.65rem; padding: 2px 8px; z-index: 2;">NEW</span>
+
+                            <div style="height: 200px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 15px;">
+                                {% if p.image %}
+                                    <img src="{{ p.image.url }}" alt="{{ p.name }}" style="max-height: 100%; max-width: 100%; object-fit: contain; transition: transform 0.3s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                                {% else %}
+                                    <span class="text-muted">Chưa có ảnh</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="card-body p-0 d-flex flex-column align-items-center">
+                                <h5 class="card-title fw-semibold mb-2" style="font-size: 0.95rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 42px;">{{ p.name }}</h5>
+
+                                <p class="text-dark fw-bold mb-1 fs-6">{{ p.formatted_price }}₫</p>
+                                <p class="text-muted text-decoration-line-through mb-3" style="font-size: 0.8rem;">
+                                    {% if p.old_price %}{{ p.formatted_old_price }}₫{% else %}&nbsp;{% endif %}
+                                </p>
+
+                                <div class="mt-auto w-100">
+                                    <button class="btn btn-primary rounded-pill fw-bold w-75" style="font-size: 0.85rem; padding: 8px 0; background-color: #3b82f6; border: none;">Mua Ngay</button>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12 text-center text-muted py-5">
+                    <p class="fs-5">Hiện chưa có sản phẩm mới nào được cập nhật sếp ơi.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

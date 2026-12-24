@@ -1,0 +1,219 @@
+{% extends 'samstore/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block content %}
+<style>
+
+    body { background-color: #f5f5f7; }
+    .filter-btn { border: 1px solid #dee2e6; color: #495057; background: white; padding: 8px 16px; border-radius: 8px; font-weight: 500; margin-bottom: 8px; transition: 0.3s; text-decoration: none; display: inline-block; font-size: 0.9rem;}
+    .filter-btn:hover { border-color: #1a73e8; color: #1a73e8; }
+    .filter-btn.active { background-color: #1a73e8; color: white; border-color: #1a73e8; }
+
+    /* Nút kích hoạt Pop-up kế bên nút Tất cả */
+    .tgdd-popup-trigger {
+        background: #fff; border: 1px solid #1a73e8; color: #1a73e8;
+        padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 500;
+        font-size: 0.9rem; margin-bottom: 8px; transition: 0.3s; display: inline-block;
+    }
+    .tgdd-popup-trigger:hover { background: #1a73e8; color: #fff; }
+    .clear-advanced-btn { background: #dc3545; color: white; border: 1px solid #dc3545; }
+    .clear-advanced-btn:hover { background: #bd2130; color: white; }
+
+    .product-card { background: white; border-radius: 12px; padding: 20px; transition: 0.3s; position: relative; height: 100%; border: 1px solid transparent; }
+    .product-card:hover { border-color: #1a73e8; box-shadow: 0 10px 20px rgba(0,0,0,0.05); transform: translateY(-5px); }
+    .product-title { font-size: 1rem; font-weight: 600; margin-top: 15px; margin-bottom: 10px; height: 44px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; color: #333; }
+    .price-current { color: #d93025; font-weight: 700; font-size: 1.1rem; }
+    .price-old { color: #70757a; text-decoration: line-through; font-size: 0.9rem; }
+    .btn-buy { background: #1a73e8; color: white; border: none; width: 100%; padding: 10px; border-radius: 8px; font-weight: 600; margin-top: 15px; transition: 0.3s; }
+    .btn-buy:hover { background: #1557b0; }
+    .badge-instock { position: absolute; top: 12px; left: 12px; background: #e6f4ea; color: #137333; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+    .product-img-box { height: 180px; display: flex; align-items: center; justify-content: center; }
+
+    /* CSS GIAO DIỆN MODAL POPUP THẾ GIỚI DI ĐỘNG */
+    .tgdd-modal { display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.4); backdrop-filter: blur(3px); }
+    .tgdd-modal-content { background-color: #fff; margin: 8% auto; padding: 24px; border-radius: 16px; width: 550px; max-width: 95%; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: none; animation: fadeInModal 0.25s ease-out; }
+    @keyframes fadeInModal { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .tgdd-modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f3f5; padding-bottom: 12px; }
+    .tgdd-modal-header h3 { font-size: 1.2rem; font-weight: 700; margin: 0; color: #212529; }
+    .tgdd-close { cursor: pointer; color: #6c757d; font-weight: 600; font-size: 0.95rem; }
+    .tgdd-close:hover { color: #212529; }
+
+    .filter-group { margin: 18px 0; }
+    .filter-group h4 { font-size: 0.95rem; margin-bottom: 12px; color: #212529; font-weight: 700; }
+    .filter-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Ô vuông chọn giá trị cấu hình trong Pop-up */
+    .opt-label { border: 1px solid #dee2e6; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; background: #fff; transition: 0.2s; color: #444; font-weight: 500; }
+    .opt-label input { display: none; }
+    .opt-label:hover { border-color: #1a73e8; color: #1a73e8; }
+    .opt-label.active { border-color: #1a73e8; color: #1a73e8; background-color: #e8f0fe; font-weight: 600; }
+
+    .tgdd-modal-footer { display: flex; justify-content: space-between; margin-top: 24px; border-top: 1px solid #f1f3f5; padding-top: 16px; }
+    .btn-clear-all { background: #fff; border: 1px solid #6c757d; color: #6c757d; padding: 8px 20px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.9rem; }
+    .btn-clear-all:hover { background: #f8f9fa; color: #212529; }
+    .btn-submit-filter { background: #1a73e8; border: none; color: white; padding: 8px 30px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+    .btn-submit-filter:hover { background: #1557b0; }
+</style>
+
+<div class="container my-5">
+    <!-- Banner chính đầu danh mục -->
+    <div class="mb-5 rounded-4 overflow-hidden shadow-sm">
+        <img src="{% static 'samstore/images/banner-samsung-galaxy.jpg' %}" alt="banner-samsung-galaxy.jpg" class="w-100 img-fluid" style="object-fit: cover; max-height: 350px;">
+    </div>
+
+    <!-- Thanh hàng ngang chứa Dòng sản phẩm & Nút Lọc nằm kề nhau -->
+<div class="mb-4 d-flex flex-wrap align-items-center gap-2">
+        <a href="{% url 'category_samsung' %}{% if price_range %}?price={{ price_range }}{% endif %}{% if selected_ram %}{% if price_range %}&{% else %}?{% endif %}ram={{ selected_ram }}{% endif %}{% if selected_rom %}{% if price_range or selected_ram %}&{% else %}?{% endif %}rom={{ selected_rom }}{% endif %}" class="filter-btn {% if not current_series %}active{% endif %} mb-0">Tất cả điện thoại</a>
+
+        <button class="tgdd-popup-trigger m-0" id="openFilterBtn">
+            <i class="fa-solid fa-filter me-1"></i> Bộ lọc nâng cao
+            {% if price_range or selected_ram or selected_rom %}<span class="badge bg-danger ms-1">!</span>{% endif %}
+        </button>
+
+        <a href="{% url 'category_samsung' %}?series=S{% if price_range %}&price={{ price_range }}{% endif %}{% if selected_ram %}&ram={{ selected_ram }}{% endif %}{% if selected_rom %}&rom={{ selected_rom }}{% endif %}" class="filter-btn {% if current_series == 'S' %}active{% endif %} mb-0">Galaxy S</a>
+
+        <a href="{% url 'category_samsung' %}?series=Z{% if price_range %}&price={{ price_range }}{% endif %}{% if selected_ram %}&ram={{ selected_ram }}{% endif %}{% if selected_rom %}&rom={{ selected_rom }}{% endif %}" class="filter-btn {% if current_series == 'Z' %}active{% endif %} mb-0">Galaxy Z (Màn hình gập)</a>
+
+        <a href="{% url 'category_samsung' %}?series=A{% if price_range %}&price={{ price_range }}{% endif %}{% if selected_ram %}&ram={{ selected_ram }}{% endif %}{% if selected_rom %}&rom={{ selected_rom }}{% endif %}" class="filter-btn {% if current_series == 'A' %}active{% endif %} mb-0">Galaxy A</a>
+    </div>
+
+    <!-- KHU VỰC HIỂN THỊ DANH SÁCH SẢN PHẨM -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        {% for item in galaxy_products %}
+        <div class="col">
+            <a href="{% url 'product_detail' item.slug %}" class="text-decoration-none text-dark d-block h-100">
+                <div class="product-card text-center">
+                    <span class="badge-instock"><i class="fa-solid fa-box-open"></i> Sẵn hàng</span>
+                    <div class="product-img-box">
+                        {% if item.image %}
+                            <img src="{{ item.image.url }}" alt="{{ item.name }}" class="img-fluid" style="max-height: 100%;">
+                        {% endif %}
+                    </div>
+                    <h3 class="product-title">{{ item.name }}</h3>
+                    <div class="text-center">
+                        <span class="price-current">{{ item.price|intcomma }}₫</span><br>
+                        {% if item.old_price %}
+                            <span class="price-old">{{ item.old_price|intcomma }}₫</span>
+                        {% else %}
+                            <span class="price-old">&nbsp;</span>
+                        {% endif %}
+                    </div>
+                    <button class="btn-buy">Mua ngay</button>
+                </div>
+            </a>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5 w-100">
+            <p class="text-muted fw-semibold fs-5"><i class="fa-solid fa-magnifying-glass me-2"></i>Không tìm thấy điện thoại nào khớp với cấu hình lọc hiện tại.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- BẢNG POPUP BỘ LỌC ẨN CHUẨN THẾ GIỚI DI ĐỘNG -->
+<div id="filterModal" class="tgdd-modal">
+    <div class="tgdd-modal-content">
+        <div class="tgdd-modal-header">
+            <h3>Bộ lọc cấu hình nâng cao</h3>
+            <span id="closeFilterBtn" class="tgdd-close"><i class="fa-solid fa-xmark me-1"></i> Đóng</span>
+        </div>
+
+        <form method="GET" action="" id="popupFilterForm">
+            <!-- Giữ lại dòng máy hiện tại (Z, S, A) nếu khách đang chọn xem riêng dòng máy đó -->
+            {% if current_series %}
+                <input type="hidden" name="series" value="{{ current_series }}">
+            {% endif %}
+
+            <div class="tgdd-modal-body">
+                <!-- 1. Bộ lọc RAM -->
+                <div class="filter-group">
+                    <h4>Bộ nhớ RAM</h4>
+                    <div class="filter-options">
+                        {% for ram in all_rams %}
+                            <label class="opt-label {% if selected_ram == ram %}active{% endif %}">
+                                <input type="radio" name="ram" value="{{ ram }}" {% if selected_ram == ram %}checked{% endif %}> {{ ram }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- 2. Bộ lọc Bộ nhớ trong (ROM) -->
+                <div class="filter-group">
+                    <h4>Bộ nhớ trong (ROM)</h4>
+                    <div class="filter-options">
+                        {% for rom in all_roms %}
+                            <label class="opt-label {% if selected_rom == rom %}active{% endif %}">
+                                <input type="radio" name="rom" value="{{ rom }}" {% if selected_rom == rom %}checked{% endif %}> {{ rom }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- 3. Bộ lọc Khoảng Giá -->
+                <div class="filter-group">
+                    <h4>Giá bán</h4>
+                    <div class="filter-options">
+                        <label class="opt-label {% if price_range == 'duoi-10tr' %}active{% endif %}">
+                            <input type="radio" name="price" value="duoi-10tr" {% if price_range == 'duoi-10tr' %}checked{% endif %}> Dưới 10 triệu
+                        </label>
+                        <label class="opt-label {% if price_range == '10tr-20tr' %}active{% endif %}">
+                            <input type="radio" name="price" value="10tr-20tr" {% if price_range == '10tr-20tr' %}checked{% endif %}> 10 - 20 triệu
+                        </label>
+                        <label class="opt-label {% if price_range == '20tr-30tr' %}active{% endif %}">
+                            <input type="radio" name="price" value="20tr-30tr" {% if price_range == '20tr-30tr' %}checked{% endif %}> 20 - 30 triệu
+                        </label>
+                        <label class="opt-label {% if price_range == 'tren-30tr' %}active{% endif %}">
+                            <input type="radio" name="price" value="tren-30tr" {% if price_range == 'tren-30tr' %}checked{% endif %}> Trên 30 triệu
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+<div class="tgdd-modal-footer">
+    <!-- Đổi chữ thành Bỏ lọc và đồng bộ class giống Galaxy Tab -->
+    <button type="button" id="resetFormBtn" class="btn-clear-all">Bỏ lọc</button>
+    <button type="submit" class="btn-submit-filter">Xem kết quả</button>
+</div>
+        </form>
+    </div>
+</div>
+
+<!-- SCRIPT JAVASCRIPT ĐIỀU KHIỂN LOGIC ĐÓNG MỞ / CHỌN VALUE -->
+<script>
+    const modal = document.getElementById("filterModal");
+    const openBtn = document.getElementById("openFilterBtn");
+    const closeBtn = document.getElementById("closeFilterBtn");
+    const resetBtn = document.getElementById("resetFormBtn");
+    const labels = document.querySelectorAll('.opt-label');
+
+    // Mở và đóng Modal Pop-up
+    if (openBtn) openBtn.onclick = function() { modal.style.display = "block"; }
+    if (closeBtn) closeBtn.onclick = function() { modal.style.display = "none"; }
+    window.onclick = function(event) { if (event.target == modal) { modal.style.display = "none"; } }
+
+    // Xử lý hiệu ứng Active khi click vào các nhãn cấu hình trong Pop-up
+    labels.forEach(label => {
+        label.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) {
+                const name = radio.getAttribute('name');
+                // Bỏ active của các nút cùng nhóm tên (Ví dụ cùng nhóm RAM hoặc cùng nhóm ROM)
+                document.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+                    input.parentElement.classList.remove('active');
+                });
+                // Kích hoạt nhãn vừa bấm
+                this.classList.add('active');
+            }
+        });
+    });
+
+    // Nút Bỏ chọn hết toàn bộ ô Radio đang tích
+    if (resetBtn) {
+        resetBtn.onclick = function() {
+            document.querySelectorAll('.opt-label input').forEach(input => { input.checked = false; });
+            labels.forEach(label => { label.classList.remove('active'); });
+        }
+    }
+</script>
+{% endblock %}

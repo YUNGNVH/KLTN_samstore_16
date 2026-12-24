@@ -1,0 +1,51 @@
+{% extends 'samstore/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block content %}
+<div class="container my-5" style="max-width: 600px;">
+    <div class="card shadow-sm border-0 rounded-4 p-5 text-center bg-white">
+        <div class="mb-4 text-danger" style="font-size: 4rem;">
+            <i class="fa-solid fa-circle-xmark"></i>
+        </div>
+        <h3 class="fw-bold mb-2">Thanh toán không thành công!</h3>
+        <p class="text-muted mb-4">{{ message|default:"Giao dịch đã bị hủy hoặc không thành công. Đơn hàng của bạn vẫn được lưu trong hệ thống." }}</p>
+
+        <div class="bg-light p-3 rounded-3 mb-4 text-start">
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Mã đơn hàng:</span>
+                <strong class="text-primary">#{{ order.id }}</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Tổng tiền cần thanh toán:</span>
+                <strong class="text-danger">{{ order.total_price|intcomma }}₫</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span class="text-muted">Trạng thái:</span>
+                <span class="badge bg-warning text-dark">Chưa thanh toán</span>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-center gap-3">
+            <!-- Nút bấm Thanh toán lại chính đơn hàng đó -->
+            {% if order.payment_method == 'VNPAY' %}
+                <a href="{% url 'create_payment' order.id %}" class="btn btn-primary px-4 fw-bold" style="background-color: #1d398d; border-radius: 8px;">
+                    <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại
+                </a>
+            {% elif order.payment_method == 'MOMO' %}
+                <a href="{% url 'create_payment' order.id %}" class="btn btn-danger px-4 fw-bold" style="border-radius: 8px;">
+                    <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại MoMo
+                </a>
+            {% else %}
+                <a href="{% url 'payment_gate' order.id %}" class="btn btn-primary px-4 fw-bold" style="background-color: #1d398d; border-radius: 8px;">
+                    <i class="fa-solid fa-qrcode me-1"></i> Xem lại mã QR chuyển khoản
+                </a>
+            {% endif %}
+
+            <a href="{% url 'home' %}" class="btn btn-outline-secondary px-4 fw-bold" style="border-radius: 8px;">
+                Về trang chủ
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

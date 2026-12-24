@@ -1,0 +1,128 @@
+{% extends 'samstore/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5" style="max-width: 800px;">
+    <div class="card shadow-sm border-0 rounded-4 p-4 bg-white">
+        <div class="d-flex align-items-center mb-4">
+            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px; font-size: 1.5rem; font-weight: bold;">
+                {{ user.username|first|upper }}
+            </div>
+            <div>
+                <h4 class="fw-bold mb-0">Hồ Sơ Cá Nhân</h4>
+                <p class="text-muted mb-0" style="font-size: 0.9rem;">Quản lý thông tin tài khoản và địa chỉ giao hàng mặc định</p>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+                    <i class="fa-solid fa-circle-check me-2"></i>{{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Tên tài khoản (Username)</label>
+                    <input type="text" class="form-control bg-light" value="{{ user.username }}" readonly disabled>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Email</label>
+                    <input type="email" name="email" class="form-control" value="{{ user.email }}" placeholder="Nhập email...">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Họ</label>
+                    <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}" placeholder="Nhập họ...">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Tên</label>
+                    <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}" placeholder="Nhập tên...">
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label fw-bold">Số điện thoại giao hàng</label>
+                    <input type="text" name="phone_number" class="form-control" value="{{ profile.phone_number|default:'' }}" placeholder="Nhập số điện thoại...">
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label fw-bold">Địa chỉ giao hàng mặc định</label>
+                    <textarea name="address" class="form-control" rows="3" placeholder="Nhập địa chỉ giao hàng chi tiết (Số nhà, đường, phường/xã, quận/huyện...)...">{{ profile.address|default:'' }}</textarea>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top flex-wrap gap-2">
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="{% url 'order_history' %}" class="btn btn-outline-secondary">
+                        <i class="fa-solid fa-clock-rotate-left me-1"></i> Xem lịch sử đơn hàng
+                    </a>
+                    <!-- 🔥 BỔ SUNG: NÚT TRUY CẬP SỔ ĐỊA CHỈ -->
+                    <a href="{% url 'address_book' %}" class="btn btn-outline-primary">
+                        <i class="fa-solid fa-address-book me-1"></i> Sổ địa chỉ
+                    </a>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a href="{% url 'password_reset' %}" class="btn btn-outline-warning text-dark">
+                        <i class="fa-solid fa-key me-1"></i> Đổi mật khẩu
+                    </a>
+                    <button type="submit" class="btn btn-primary px-4 fw-bold" style="background-color: #1d398d;">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {% if personal_coupons %}
+        <div class="card shadow-sm border-0 rounded-4 p-4 bg-white mt-4">
+            <h5 class="fw-bold mb-3">
+                <i class="fa-solid fa-ticket me-2 text-primary"></i>Mã ưu đãi dành riêng cho bạn
+            </h5>
+            <div class="d-flex flex-column gap-2">
+                {% for item in personal_coupons %}
+                    <div class="border rounded-3 p-3 d-flex justify-content-between align-items-center flex-wrap gap-2 bg-light">
+                        <div>
+                            <span class="badge bg-primary fs-6">{{ item.coupon_code }}</span>
+                            <span class="text-muted ms-2 small">{{ item.sent_at|date:"d/m/Y H:i" }}</span>
+                            {% if item.custom_message %}
+                                <div class="mt-1 small text-dark">{{ item.custom_message }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary copy-coupon-btn" data-code="{{ item.coupon_code }}">
+                                <i class="fa-regular fa-copy me-1"></i>Copy mã
+                            </button>
+                            <a href="{% url 'cart_detail' %}" class="btn btn-sm btn-primary">
+                                Dùng ở giỏ hàng
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.copy-coupon-btn').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    const code = this.getAttribute('data-code');
+                    if (navigator.clipboard && code) {
+                        navigator.clipboard.writeText(code);
+                    }
+                    const originalHtml = this.innerHTML;
+                    this.innerHTML = '<i class="fa-solid fa-check me-1"></i>Đã copy';
+                    setTimeout(() => { this.innerHTML = originalHtml; }, 1500);
+                });
+            });
+        });
+        </script>
+    {% endif %}
+</div>
+{% endblock %}

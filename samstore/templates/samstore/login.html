@@ -1,0 +1,77 @@
+{% extends 'samstore/base.html' %}
+
+{% block content %}
+<div class="container mt-5 mb-5" style="max-width: 500px;">
+    <div class="bg-white p-4 p-md-5 rounded-4 shadow-sm border" style="border-color: #f0f0f0;">
+        <h2 class="text-center fw-bold mb-4">Đăng Nhập</h2>
+        
+        <form method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+                <div class="alert alert-danger p-2 fs-6 text-center">
+                    Tên đăng nhập hoặc mật khẩu không đúng.
+                </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Tên đăng nhập</label>
+                {{ form.username }}
+            </div>
+            
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label fw-semibold mb-0">Mật khẩu</label>
+                    <a href="{% url 'password_reset' %}" class="text-decoration-none small" style="color: #0d6efd;">Quên mật khẩu?</a>
+                </div>
+                {{ form.password }}
+            </div>
+            
+            <button type="submit" class="btn btn-primary w-100 rounded-3 py-2 fw-bold">Đăng Nhập</button>
+        </form>
+        
+        <p class="text-center mt-4 mb-0">
+            Chưa có tài khoản? <a href="{% url 'register' %}" class="text-decoration-none fw-bold">Đăng ký tại đây</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    // 1. Thêm class mặc định cho tất cả input
+    document.querySelectorAll('input').forEach(e => e.classList.add('form-control'));
+
+    // 2. Script tự động tạo con mắt ẩn/hiện mật khẩu
+    document.querySelectorAll('input[type="password"]').forEach(input => {
+        // Tạo khối bọc input (chuẩn Bootstrap)
+        const wrapper = document.createElement('div');
+        wrapper.className = 'input-group';
+
+        // Đưa input vào trong khối bọc
+        input.parentNode.insertBefore(wrapper, input);
+        wrapper.appendChild(input);
+
+        // Tạo nút con mắt
+        const toggleBtn = document.createElement('span');
+        toggleBtn.className = 'input-group-text bg-white text-secondary';
+        toggleBtn.style.cursor = 'pointer';
+
+        // Icon Mắt Mở (ẩn mật khẩu) và Mắt Nhắm (hiện mật khẩu) bằng SVG
+        const eyeOpen = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/><path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>`;
+        const eyeClosed = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="m10.79 12.912-1.614-1.615a3.5 3.5 0 0 1-4.474-4.474l-2.06-2.06C.938 6.278 0 8 0 8s3 5.5 8 5.5a7.029 7.029 0 0 0 2.79-.588zM5.21 3.088A7.028 7.028 0 0 1 8 2.5c5 0 8 5.5 8 5.5s-.939 1.721-2.641 3.238l-2.062-2.062a3.5 3.5 0 0 0-4.474-4.474L5.21 3.089z"/><path d="M5.525 7.646a2.5 2.5 0 0 0 2.829 2.829l-2.83-2.829zm4.95.708-2.829-2.83a2.5 2.5 0 0 1 2.829 2.829zm3.171 6-12-12 .708-.708 12 12-.708.708z"/></svg>`;
+
+        toggleBtn.innerHTML = eyeOpen;
+        wrapper.appendChild(toggleBtn);
+
+        // Sự kiện khi click vào con mắt
+        toggleBtn.addEventListener('click', function() {
+            if (input.type === 'password') {
+                input.type = 'text';
+                toggleBtn.innerHTML = eyeClosed;
+            } else {
+                input.type = 'password';
+                toggleBtn.innerHTML = eyeOpen;
+            }
+        });
+    });
+</script>
+{% endblock %}

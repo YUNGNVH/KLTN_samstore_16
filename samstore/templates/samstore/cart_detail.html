@@ -1,0 +1,195 @@
+{% extends 'samstore/base.html' %}
+{% load humanize %}
+
+{% block content %}
+<!-- 🔥 KHU VỰC TOAST POPUP ĐÃ FIX TỌA ĐỘ TUYỆT ĐỐI GÓC PHẢI -->
+{% if messages %}
+    <div style="position: fixed; top: 90px; right: 25px; z-index: 999999;">
+        {% for message in messages %}
+            <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% else %}alert-primary{% endif %} alert-dismissible fade show shadow-lg mb-2 rounded-3 text-white fw-medium d-flex align-items-center justify-content-between" role="alert" style="width: 350px; max-width: calc(100vw - 40px); {% if message.tags == 'error' %}background-color: #dc3545; border-color: #dc3545;{% elif message.tags == 'success' %}background-color: #198754; border-color: #198754;{% else %}background-color: #0d6efd; border-color: #0d6efd;{% endif %}">
+                <div class="d-flex align-items-center">
+                    {% if message.tags == 'error' %}
+                        <i class="fa-solid fa-circle-exclamation me-2 fs-5"></i>
+                    {% elif message.tags == 'success' %}
+                        <i class="fa-solid fa-circle-check me-2 fs-5"></i>
+                    {% else %}
+                        <i class="fa-solid fa-bell me-2 fs-5"></i>
+                    {% endif %}
+                    <span style="word-break: break-word;">{{ message }}</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="alert" aria-label="Close" style="filter: brightness(0) invert(1);"></button>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Script tự động ẩn thông báo sau 4 giây -->
+    <script>
+        setTimeout(function() {
+            let alerts = document.querySelectorAll('.alert.fade.show');
+            alerts.forEach(function(alert) {
+                let bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 4000);
+    </script>
+{% endif %}
+
+<div class="container mt-5 mb-5">
+    <div class="bg-white p-4 rounded-4 shadow-sm">
+        <h2 class="section-title mb-4">Giỏ hàng của bạn</h2>
+
+        {% if cart|length > 0 %}
+        <div class="row">
+            <!-- Cột danh sách sản phẩm bên trái -->
+            <div class="col-lg-8">
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Sản phẩm</th>
+                                <th scope="col">Đơn giá</th>
+                                <th scope="col">Số lượng</th>
+                                <th scope="col">Thành tiền</th>
+                                <th scope="col" class="text-center">Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in cart %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if item.product.image %}
+                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" style="width: 70px; height: 70px; object-fit: contain;" class="me-3 bg-light rounded p-1">
+                                        {% endif %}
+                                        <span class="fw-bold">{{ item.product.name }}</span>
+                                    </div>
+                                </td>
+                                <td class="text-danger fw-semibold">{{ item.formatted_price }}₫</td>
+
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <form action="{% url 'cart_update' item.product.id %}" method="POST" class="m-0">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="sub">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary fw-bold px-2 shadow-none" style="border-radius: 8px 0 0 8px;">-</button>
+                                        </form>
+
+                                        <input type="text" class="form-control form-control-sm text-center border-secondary border-start-0 border-end-0 rounded-0 bg-white shadow-none"
+                                               value="{{ item.quantity }}" style="width: 45px; pointer-events: none;" readonly>
+
+                                        <form action="{% url 'cart_update' item.product.id %}" method="POST" class="m-0">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="add">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary fw-bold px-2 shadow-none" style="border-radius: 0 8px 8px 0;">+</button>
+                                        </form>
+                                    </div>
+                                </td>
+
+                                <td class="text-danger fw-bold">{{ item.formatted_total_price }}₫</td>
+
+                                <td class="text-center">
+                                    <form action="{% url 'cart_remove' item.product.id %}" method="POST" class="m-0">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger shadow-none">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Cột tổng tiền và Mã giảm giá bên phải -->
+            <div class="col-lg-4">
+                <!-- Box nhập mã giảm giá -->
+                <div class="card p-3 mb-3 shadow-sm border-0 bg-light rounded-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-ticket me-2 text-primary"></i>Mã giảm giá</h5>
+                    <form action="{% url 'apply_coupon' %}" method="POST" class="input-group">
+                        {% csrf_token %}
+                        <input type="text" name="coupon_code" class="form-control" placeholder="Nhập mã (VD: SALE10)" required>
+                        <button class="btn btn-dark" type="submit">Áp dụng</button>
+                    </form>
+
+                    {% if request.session.coupon_code %}
+                        <div class="mt-2 text-success small d-flex justify-content-between align-items-center bg-white p-2 rounded border border-success">
+                            <span>Đang áp dụng: <b>{{ request.session.coupon_code }}</b></span>
+                            <a href="{% url 'remove_coupon' %}" class="text-danger text-decoration-none fw-bold">[Gỡ bỏ]</a>
+                        </div>
+                    {% endif %}
+
+                    {% if personal_coupons %}
+                        <div class="mt-3 pt-2 border-top">
+                            <div class="small fw-bold text-dark mb-2">
+                                <i class="fa-solid fa-gift me-1 text-danger"></i>Mã ưu đãi dành riêng cho bạn
+                            </div>
+                            <div class="d-flex flex-column gap-2">
+                                {% for item in personal_coupons %}
+                                    <div class="bg-white border rounded-3 p-2 d-flex justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <span class="badge bg-primary">{{ item.coupon_code }}</span>
+                                            {% if item.custom_message %}
+                                                <div class="text-muted mt-1" style="font-size: 0.78rem;">{{ item.custom_message }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <form action="{% url 'apply_coupon' %}" method="POST" class="m-0">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="coupon_code" value="{{ item.coupon_code }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Dùng ngay</button>
+                                        </form>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Box tổng thanh toán -->
+                <div class="card p-4 shadow-sm border-0 bg-light rounded-4">
+                    <h5 class="fw-bold mb-3">Cộng giỏ hàng</h5>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Tạm tính:</span>
+                        <span class="fw-semibold">{{ cart.get_total_price }}₫</span>
+                    </div>
+
+                    {% if discount_amount and discount_amount > 0 %}
+                    <div class="d-flex justify-content-between mb-2 text-success">
+                        <span>Giảm giá (Mã: {{ request.session.coupon_code }}):</span>
+                        <span class="fw-semibold">-{{ formatted_discount_amount }}₫</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="fw-bold fs-5">Tổng cộng:</span>
+                        <span class="text-danger fw-bold fs-5">{{ formatted_final_price }}₫</span>
+                    </div>
+                    {% else %}
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="fw-bold fs-5">Tổng cộng:</span>
+                        <span class="text-danger fw-bold fs-5">{{ cart.get_total_price }}₫</span>
+                    </div>
+                    {% endif %}
+
+                    <a href="{% url 'checkout' %}" class="btn btn-primary w-100 py-3 rounded-pill fw-bold shadow-sm">Tiến hành đặt hàng</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-2">
+            <a href="{% url 'home' %}" class="text-decoration-none text-dark fw-medium">
+                <i class="fa-solid fa-arrow-left me-2"></i>Tiếp tục mua sắm
+            </a>
+        </div>
+
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fa-solid fa-cart-arrow-down text-muted mb-3" style="font-size: 4rem;"></i>
+            <h4 class="text-muted">Giỏ hàng của bạn đang trống</h4>
+            <a href="{% url 'home' %}" class="btn btn-primary mt-3 px-4 rounded-pill">Quay lại cửa hàng</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

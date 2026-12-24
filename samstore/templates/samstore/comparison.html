@@ -1,0 +1,117 @@
+{% extends 'samstore/base.html' %}
+{% load humanize %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="bg-white p-4 rounded-4 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="section-title m-0"><i class="fa-solid fa-scale-balanced me-2 text-primary"></i>So sánh thông số sản phẩm</h2>
+            <a href="{% url 'home' %}" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                <i class="fa-solid fa-plus me-1"></i> Tiếp tục chọn sản phẩm
+            </a>
+        </div>
+
+        {% if products %}
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 20%;" class="py-3">Tiêu chí</th>
+                        {% for product in products %}
+                        <th style="width: 26%;" class="position-relative py-3">
+                            <a href="{% url 'remove_from_compare' product.id %}" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 rounded-circle shadow-sm" title="Xóa">
+                                <i class="fa-solid fa-xmark"></i>
+                            </a>
+                            {% if product.image %}
+                                <img src="{{ product.image.url }}" alt="{{ product.name }}" style="height: 100px; object-fit: contain;" class="mb-2">
+                            {% endif %}
+                            <h6 class="fw-bold text-dark mt-2">{{ product.name }}</h6>
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-bold bg-light">Giá bán</td>
+                        {% for product in products %}
+                        <td class="text-danger fw-bold fs-5">{{ product.formatted_price }}₫</td>
+                        {% endfor %}
+                    </tr>
+
+                    <!-- 🔥 VÒNG LẶP RENDER MA TRẬN THÔNG SỐ KỸ THUẬT VỚI BỘ TỪ ĐIỂN VIỆT HÓA TỰ ĐỘNG -->
+                    {% for row in spec_matrix %}
+                    <tr>
+                        <td class="fw-bold bg-light spec-name-cell" data-raw="{{ row.spec_name|lower }}">{{ row.spec_name }}</td>
+                        {% for val in row.values %}
+                        <td class="{% if val == '--' %}text-muted{% else %}fw-semibold text-dark{% endif %}">
+                            {{ val }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+
+                    <!-- 🔥 THÊM HÀNG THAO TÁC (XEM CHI TIẾT & THÊM VÀO GIỎ HÀNG) -->
+                    <tr>
+                        <td class="fw-bold bg-light">Thao tác</td>
+                        {% for product in products %}
+                        <td>
+                            <a href="{% url 'product_detail' product.slug %}" class="btn btn-outline-primary btn-sm fw-bold w-100 mb-2">Xem chi tiết</a>
+                            <form action="{% url 'cart_add' product.id %}" method="POST" class="m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-primary btn-sm fw-bold w-100">
+                                    <i class="fa-solid fa-cart-plus me-1"></i> Thêm vào giỏ
+                                </button>
+                            </form>
+                        </td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fa-solid fa-scale-unbalanced text-muted mb-3" style="font-size: 4rem;"></i>
+            <h4 class="text-muted">Chưa có sản phẩm nào được chọn để so sánh</h4>
+            <a href="{% url 'home' %}" class="btn btn-primary mt-3 px-4 rounded-pill">Quay lại cửa hàng</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 🔥 BỘ TỪ ĐIỂN VIỆT HÓA MỞ RỘNG CHO CẢ WATCH, BUDS, TABS VÀ PHONES -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const specMap = {
+            // Thông số chung & Đồng hồ (Watch) / Điện thoại / Máy tính bảng
+            'battery': 'Dung lượng Pin',
+            'pin': 'Dung lượng Pin',
+            'chip': 'Vi xử lý (Chip)',
+            'processor': 'Vi xử lý (Chip)',
+            'ram': 'Bộ nhớ RAM',
+            'rom': 'Bộ nhớ trong (ROM)',
+            'storage': 'Bộ nhớ trong (ROM)',
+            'screen': 'Màn hình hiển thị',
+            'display': 'Màn hình hiển thị',
+            'camera': 'Camera chính / Phụ',
+            'size': 'Kích thước mặt / Vỏ',
+            'connect': 'Khả năng kết nối',
+            'connectivity': 'Khả năng kết nối',
+
+            // Galaxy Buds (Tai nghe)
+            'charging case': 'Hộp sạc pin',
+            'battery life': 'Thời lượng pin tai nghe',
+            'anc': 'Chống ồn chủ động (ANC)',
+            'sound quality': 'Công nghệ âm thanh',
+            'weight': 'Trọng lượng thiết bị'
+        };
+
+        document.querySelectorAll('.spec-name-cell').forEach(cell => {
+            const rawKey = cell.getAttribute('data-raw').trim();
+            if (specMap[rawKey]) {
+                cell.innerText = specMap[rawKey];
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends 'samstore/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    body { background-color: #f8f9fa; }
+    
+    /* Style thanh tab danh mục tin tức */
+    .news-nav-link { color: #495057; font-weight: 500; padding: 10px 24px; border-radius: 25px; transition: 0.3s; text-decoration: none; background: white; border: 1px solid #e3e3e3; display: inline-block; font-size: 0.9rem; }
+    .news-nav-link:hover { color: #1a73e8; border-color: #1a73e8; }
+    .news-nav-link.active { background-color: #1a73e8; color: white; border-color: #1a73e8; font-weight: 600; box-shadow: 0 4px 12px rgba(26,115,232,0.2); }
+
+    /* Card bài viết lớn nổi bật */
+    .featured-box { background: white; border-radius: 16px; overflow: hidden; transition: 0.3s; border: 1px solid #e3e3e3; }
+    .featured-box:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.06); }
+    .featured-img-wrap { width: 100%; height: 420px; overflow: hidden; }
+    .featured-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+    .featured-box:hover .featured-img-wrap img { transform: scale(1.03); }
+
+    /* Card bài viết dạng lưới thông thường */
+    .news-card { background: white; border-radius: 16px; overflow: hidden; height: 100%; transition: 0.3s; border: 1px solid #e3e3e3; display: flex; flex-direction: column; }
+    .news-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.05); }
+    .news-thumb-wrap { width: 100%; height: 210px; overflow: hidden; }
+    .news-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+    .news-card:hover .news-thumb-wrap img { transform: scale(1.05); }
+    
+    .news-title { font-size: 1.1rem; font-weight: 700; line-height: 1.4; color: #1d1d1f; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-decoration: none; transition: 0.2s; }
+    .news-title:hover { color: #1a73e8; }
+    .news-summary { font-size: 0.88rem; color: #6e6e73; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; }
+    
+    .meta-date { font-size: 0.8rem; color: #86868b; font-weight: 500; }
+</style>
+
+<div class="container my-5">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold text-dark mb-2">Tin Tức Công Nghệ</h2>
+        <p class="text-muted">Cập nhật tin tức mới nhất về thế giới Samsung và các ưu đãi hấp dẫn tại SamStore</p>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2 mb-5">
+        <a href="{% url 'news_list' %}" class="news-nav-link {% if not current_category %}active{% endif %}">Tất cả</a>
+        {% for cat in categories %}
+            <a href="{% url 'news_list' %}?category={{ cat.slug }}" class="news-nav-link {% if current_category.id == cat.id %}active{% endif %}">
+                {{ cat.name }}
+            </a>
+        {% endfor %}
+    </div>
+
+    {% if not current_category and featured_article %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="featured-box shadow-sm">
+                <div class="row g-0 align-items-center">
+                    <div class="col-lg-7">
+                        <a href="{% url 'news_detail' featured_article.slug %}" class="featured-img-wrap d-block">
+                            <img src="{{ featured_article.thumbnail.url }}" alt="{{ featured_article.title }}">
+                        </a>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="p-4 p-md-5">
+                            <span class="badge bg-danger mb-3 px-3 py-2 rounded-pill font-weight-bold" style="font-size: 0.75rem;">NỔI BẬT</span>
+                            <div class="meta-date mb-2"><i class="fa-regular fa-calendar me-1"></i> {{ featured_article.created_at|date:"d/m/Y" }}</div>
+                            <a href="{% url 'news_detail' featured_article.slug %}" class="news-title fs-3 mb-3 d-block">{{ featured_article.title }}</a>
+                            <p class="news-summary mb-4">{{ featured_article.summary }}</p>
+                            <a href="{% url 'news_detail' featured_article.slug %}" class="btn btn-primary px-4 py-2 rounded-pill fw-bold btn-sm">Xem bài viết <i class="fa-solid fa-arrow-right ms-1 small"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <h4 class="fw-bold mb-4 text-dark">
+        {% if current_category %}{{ current_category.name }}{% else %}Bài viết mới cập nhật{% endif %}
+    </h4>
+
+    <div class="row g-4">
+        {% for article in articles %}
+        <div class="col-md-6 col-lg-4">
+            <div class="news-card shadow-sm">
+                <a href="{% url 'news_detail' article.slug %}" class="news-thumb-wrap d-block">
+                    <img src="{{ article.thumbnail.url }}" alt="{{ article.title }}">
+                </a>
+                <div class="p-4 d-flex flex-column flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-primary small fw-bold text-uppercase" style="font-size: 0.75rem;">{{ article.category.name }}</span>
+                        <div class="meta-date"><i class="fa-regular fa-calendar me-1"></i> {{ article.created_at|date:"d/m/Y" }}</div>
+                    </div>
+                    <a href="{% url 'news_detail' article.slug %}" class="news-title mb-2 d-block">{{ article.title }}</a>
+                    <p class="news-summary mb-3 text-muted">{{ article.summary }}</p>
+                    <div class="mt-auto pt-2 border-top border-light">
+                        <a href="{% url 'news_detail' article.slug %}" class="text-decoration-none fw-bold text-primary small">Đọc tiếp <i class="fa-solid fa-chevron-right small ms-1"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <i class="fa-regular fa-newspaper text-muted mb-3" style="font-size: 4rem;"></i>
+            <p class="text-muted fw-semibold">Hiện tại chưa có bài viết nào trong danh mục này sếp ơi.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

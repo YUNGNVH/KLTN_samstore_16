@@ -1,0 +1,75 @@
+{% extends "two_factor/_base.html" %}
+
+{% block content %}
+<div style="min-height: 65vh; display: flex; align-items: center; justify-content: center; padding: 40px 15px; background-color: #f8f9fa;">
+    <div style="background: #ffffff; padding: 35px 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); width: 100%; max-width: 420px;">
+
+        <!-- Tiêu đề & Hướng dẫn -->
+        <div style="text-align: center; margin-bottom: 25px;">
+            <h2 style="font-size: 24px; font-weight: 700; color: #111; margin-bottom: 8px;">Xác thực 2 lớp</h2>
+            <p style="font-size: 14px; color: #666; margin: 0;">
+                {% if wizard.steps.current == 'auth' %}
+                    Nhập thông tin tài khoản của quý khách
+                {% elif wizard.steps.current == 'token' %}
+                    Nhập mã xác thực 6 chữ số từ <b>Google Authenticator</b>
+                {% else %}
+                    Vui lòng hoàn tất bước xác thực bên dưới
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- Form Đăng nhập / OTP -->
+        <form action="" method="post" id="twoFactorForm">
+            {% csrf_token %}
+            {{ wizard.management_form }}
+
+            {% if wizard.form.errors %}
+                <div style="background: #ffebe9; color: #d93025; padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 15px; text-align: left;">
+                    Mã xác thực hoặc thông tin nhập chưa chính xác.
+                </div>
+            {% endif %}
+
+            <!-- Trường nhập dữ liệu -->
+            <div class="form-group-wrapper" style="margin-bottom: 20px;">
+                <style>
+                    .form-group-wrapper p { margin-bottom: 12px; text-align: left; }
+                    .form-group-wrapper label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 5px; color: #333; }
+                    .form-group-wrapper input { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; box-sizing: border-box; outline: none; }
+                    .form-group-wrapper input:focus { border-color: #0d6efd; box-shadow: 0 0 0 3px rgba(13,110,253,0.15); }
+                </style>
+                {{ wizard.form.as_p }}
+            </div>
+
+            <!-- Nút thao tác -->
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                {% if wizard.steps.prev %}
+                    <!-- 🔥 Đã chuyển type="submit" thành type="button" và thêm sự kiện click gửi giá trị qua input ẩn hoặc trigger step -->
+                    <button name="wizard_goto_step" type="button" value="{{ wizard.steps.prev }}" onclick="goToPrevStep('{{ wizard.steps.prev }}')" style="flex: 1; padding: 11px; background: #e4e6eb; color: #050505; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                        Quay lại
+                    </button>
+                {% endif %}
+
+                <!-- 🔥 Nút Tiếp theo là nút submit duy nhất -->
+                <button type="submit" style="flex: 2; padding: 11px; background: #0d6efd; color: #fff; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                    Tiếp theo
+                </button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+<!-- 🔥 Script hỗ trợ điều hướng nút Quay lại mượt mà với Django FormWizard -->
+<script>
+function goToPrevStep(stepName) {
+    const form = document.getElementById('twoFactorForm');
+    // Tạo một input ẩn chứa tên step trước đó để Django FormWizard nhận diện đúng lệnh quay lại
+    let input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'wizard_goto_step';
+    input.value = stepName;
+    form.appendChild(input);
+    form.submit();
+}
+</script>
+{% endblock %}

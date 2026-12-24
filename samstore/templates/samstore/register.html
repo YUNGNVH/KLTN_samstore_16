@@ -1,0 +1,132 @@
+{% extends 'samstore/base.html' %}
+
+{% block content %}
+<div class="container mt-5 mb-5" style="max-width: 500px;">
+    <div class="bg-white p-4 p-md-5 rounded-4 shadow-sm border" style="border-color: #f0f0f0;">
+        <h2 class="text-center fw-bold mb-4">Đăng Ký Tài Khoản</h2>
+        
+        <form method="POST" action="{% url 'register' %}">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+                <div class="alert alert-danger p-2 fs-6">
+                    Vui lòng kiểm tra lại thông tin bên dưới.
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">{{ field.label }}</label>
+
+                    {{ field }}
+
+                    {% for error in field.errors %}
+                        <small class="text-danger d-block mt-1 fw-bold">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary w-100 rounded-3 py-2 fw-bold mt-4">Đăng Ký</button>
+        </form>
+
+        <p class="text-center mt-4 mb-0">
+            Đã có tài khoản? <a href="{% url 'login' %}" class="text-decoration-none fw-bold">Đăng nhập ngay</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // 1. Thêm class chuẩn Bootstrap cho input
+        document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])').forEach(e => {
+            e.classList.add('form-control');
+        });
+        document.querySelectorAll('select').forEach(e => {
+            e.classList.add('form-select');
+        });
+
+        // Lấy danh sách tất cả các ô password (thường có ô Mật khẩu và ô Xác nhận mật khẩu)
+        const passwordInputs = document.querySelectorAll('input[type="password"]');
+
+        passwordInputs.forEach(function(input, index) {
+            // --- PHẦN 1: TẠO NÚT MẮT ẨN/HIỆN ---
+            const toggleButton = document.createElement('button');
+            toggleButton.type = 'button';
+            toggleButton.className = 'btn btn-outline-secondary';
+            toggleButton.innerHTML = '<i class="fa-solid fa-eye"></i>';
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'input-group';
+
+            input.parentNode.insertBefore(wrapper, input);
+            wrapper.appendChild(input);
+            wrapper.appendChild(toggleButton);
+
+            toggleButton.addEventListener('click', function() {
+                const type = input.getAttribute('type') === 'password' ? 'text' : 'password';
+                input.setAttribute('type', type);
+                this.innerHTML = type === 'password' ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
+            });
+
+            // --- PHẦN 2: TẠO THANH ĐO ĐỘ MẠNH (Chỉ áp dụng cho ô Mật khẩu đầu tiên) ---
+            if (index === 0) {
+                // Khung chứa thanh chạy
+                const progressContainer = document.createElement('div');
+                progressContainer.className = 'progress mt-2';
+                progressContainer.style.height = '6px'; // Độ dày của thanh
+
+                // Thanh màu chạy bên trong
+                const progressBar = document.createElement('div');
+                progressBar.className = 'progress-bar';
+                progressBar.style.width = '0%';
+                progressBar.style.transition = 'width 0.4s ease, background-color 0.4s ease';
+
+                // Chữ hiển thị mức độ
+                const strengthText = document.createElement('small');
+                strengthText.className = 'd-block mt-1 fw-bold';
+                strengthText.style.fontSize = '0.8rem';
+
+                progressContainer.appendChild(progressBar);
+
+                // Đặt thanh và chữ ngay dưới ô nhập mật khẩu
+                wrapper.parentNode.insertBefore(progressContainer, wrapper.nextSibling);
+                wrapper.parentNode.insertBefore(strengthText, progressContainer.nextSibling);
+
+                // Bắt sự kiện mỗi khi người dùng gõ phím vào ô mật khẩu
+                input.addEventListener('input', function() {
+                    const val = input.value;
+                    let strength = 0;
+
+                    // Chấm điểm mật khẩu
+                    if (val.length > 0) strength += 20; // Có nhập chữ
+                    if (val.length >= 6) strength += 20; // Dài từ 6 ký tự trở lên
+                    if (val.match(/[a-z]/) && val.match(/[A-Z]/)) strength += 20; // Có cả chữ hoa và chữ thường
+                    if (val.match(/\d/)) strength += 20; // Có chứa số
+                    if (val.match(/[^a-zA-Z\d]/)) strength += 20; // Có ký tự đặc biệt (@, #, $,...)
+
+                    // Cập nhật độ dài thanh
+                    progressBar.style.width = strength + '%';
+
+                    // Cập nhật màu sắc và chữ
+                    if (val.length === 0) {
+                        progressBar.style.width = '0%';
+                        strengthText.textContent = '';
+                    } else if (strength <= 40) {
+                        progressBar.className = 'progress-bar bg-danger'; // Đỏ
+                        strengthText.textContent = 'Mật khẩu Yếu';
+                        strengthText.className = 'd-block mt-1 fw-bold text-danger';
+                    } else if (strength <= 80) {
+                        progressBar.className = 'progress-bar bg-warning'; // Vàng
+                        strengthText.textContent = 'Mức độ Trung bình';
+                        strengthText.className = 'd-block mt-1 fw-bold text-warning';
+                    } else {
+                        progressBar.className = 'progress-bar bg-success'; // Xanh lá
+                        strengthText.textContent = 'Mật khẩu Rất Mạnh';
+                        strengthText.className = 'd-block mt-1 fw-bold text-success';
+                    }
+                });
+            }
+        });
+    });
+</script>
+{% endblock %}

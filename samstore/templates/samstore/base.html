@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+{% load static %}
+{% load humanize %}
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAMSTORE - Cửa hàng ủy quyền</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f5f5f7; color: #1d1d1f; }
+        .navbar { padding-top: 15px; padding-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .navbar-brand { font-weight: 800; font-size: 1.6rem; letter-spacing: -0.5px; color: #000; }
+        .nav-link { font-weight: 500; color: #333 !important; font-size: 0.95rem; margin: 0 8px; transition: color 0.2s; white-space: nowrap; }
+        .nav-link:hover { color: #007bff !important; }
+
+        .icon-group > a, .user-dropdown > a { color: #333; font-size: 1.2rem; margin-left: 22px; text-decoration: none; position: relative; transition: color 0.2s; }
+        .icon-group > a:hover, .user-dropdown > a:hover { color: #007bff; }
+        .badge-cart { position: absolute; top: -8px; right: -10px; background-color: #dc3545; color: white; border-radius: 50%; padding: 2px 6px; font-size: 0.7rem; font-weight: bold; }
+
+        .user-dropdown:hover .dropdown-menu { display: block; margin-top: 0; }
+        .user-dropdown .dropdown-toggle::after { display: none; }
+        .dropdown-item { font-weight: 500; font-size: 0.95rem; padding: 10px 20px; margin-left: 0 !important; transition: 0.2s; color: #333 !important; }
+        .dropdown-item:hover { background-color: #f8f9fa !important; color: #007bff !important; }
+
+        .hero-banner { border-radius: 16px; min-height: 450px; background: linear-gradient(120deg, #e0f2fe 0%, #f0f9ff 100%); display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 20px; border: 1px solid #eaeaea; }
+        .section-title { font-weight: 700; font-size: 1.5rem; border-bottom: 2px solid #000; padding-bottom: 8px; display: inline-block; }
+        .view-all { font-size: 0.9rem; color: #000; text-decoration: none; font-weight: 600; }
+        .view-all:hover { text-decoration: underline; }
+        .floating-widgets { position: fixed; bottom: 30px; right: 30px; display: flex; flex-direction: column; align-items: flex-end; z-index: 1000; gap: 15px; }
+        .scroll-top-btn { width: 45px; height: 45px; background-color: #b0b0b0; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; text-decoration: none; font-size: 1.2rem; opacity: 0.8; transition: 0.3s; }
+        .scroll-top-btn:hover { opacity: 1; color: white; }
+        .chat-greeting { background-color: white; padding: 12px 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); font-weight: 500; font-size: 0.95rem; display: flex; align-items: center; gap: 10px; }
+        .chat-btn { width: 55px; height: 55px; background-color: #4b4b4b; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; box-shadow: 0 4px 15px rgba(0,0,0,0.2); cursor: pointer; }
+        .product-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; }
+
+        /* --- CSS CHO MEGA MENU --- */
+        .mega-dropdown { position: static !important; }
+        .mega-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background-color: #fff;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+            border-top: 1px solid #eaeaea;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(15px);
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+        .mega-dropdown:hover .mega-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .mega-menu-item { transition: background-color 0.2s ease; }
+        .mega-menu-item:hover { background-color: #f8f9fa; }
+        .mega-menu-item img { transition: transform 0.3s ease; }
+        .mega-menu-item:hover img { transform: scale(1.08); }
+        @media all and (min-width: 992px) {
+            .navbar .nav-item.dropdown:hover .dropdown-menu {
+                display: block;
+                margin-top: 0;
+            }
+        }
+        /* --- CSS KHUNG CHAT POPUP --- */
+        .chat-box {
+            position: fixed;
+            bottom: 95px;
+            right: 30px;
+            width: 350px;
+            height: 460px;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: none;
+            flex-direction: column;
+            z-index: 1050;
+            overflow: hidden;
+            border: 1px solid #eaeaea;
+        }
+        .chat-header {
+            background: #1d1d1f;
+            color: white;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .bot-status-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            color: #cbd5e1;
+            margin-top: 2px;
+        }
+        .bot-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #22c55e;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .bot-status-dot.is-staff {
+            background-color: #f59e0b;
+        }
+        .bot-status-dot.is-busy {
+            background-color: #38bdf8;
+        }
+        .bot-status-dot.is-offline {
+            background-color: #9ca3af;
+        }
+        .chat-body {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .chat-footer {
+            padding: 10px 12px;
+            background: #ffffff;
+            border-top: 1px solid #eaeaea;
+        }
+        .msg-bubble {
+            max-width: 82%;
+            padding: 8px 14px;
+            border-radius: 14px;
+            font-size: 0.88rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .msg-user {
+            align-self: flex-end;
+            background: #007bff;
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+        .msg-bot {
+            align-self: flex-start;
+            background: #e9ecef;
+            color: #1d1d1f;
+            border-bottom-left-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 🔥 KHU VỰC TOAST POPUP HIỂN THỊ CHUNG CHO TOÀN BỘ TRANG (GÓC PHẢI) -->
+    {% if messages %}
+        <div style="position: fixed; top: 90px; right: 25px; z-index: 999999;">
+            {% for message in messages %}
+                <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% else %}alert-primary{% endif %} alert-dismissible fade show shadow-lg mb-2 rounded-3 text-white fw-medium d-flex align-items-center justify-content-between" role="alert" style="width: 350px; max-width: calc(100vw - 40px); {% if message.tags == 'error' %}background-color: #dc3545; border-color: #dc3545;{% elif message.tags == 'success' %}background-color: #198754; border-color: #198754;{% else %}background-color: #0d6efd; border-color: #0d6efd;{% endif %}">
+                    <div class="d-flex align-items-center">
+                        {% if message.tags == 'error' %}
+                            <i class="fa-solid fa-circle-exclamation me-2 fs-5"></i>
+                        {% elif message.tags == 'success' %}
+                            <i class="fa-solid fa-circle-check me-2 fs-5"></i>
+                        {% else %}
+                            <i class="fa-solid fa-bell me-2 fs-5"></i>
+                        {% endif %}
+                        <span style="word-break: break-word;">{{ message }}</span>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="alert" aria-label="Close" style="filter: brightness(0) invert(1);"></button>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Script tự động ẩn thông báo sau 4 giây -->
+        <script>
+            setTimeout(function() {
+                let alerts = document.querySelectorAll('.alert.fade.show');
+                alerts.forEach(function(alert) {
+                    let bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 4000);
+        </script>
+    {% endif %}
+
+    <nav class="navbar navbar-expand-lg bg-white sticky-top">
+        <div class="container-fluid px-5">
+
+            <a class="navbar-brand" href="{% url 'home' %}">SAMSTORE</a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-center" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item"><a class="nav-link fw-bold" href="{% url 'new_products' %}">Sản phẩm mới</a></li>
+
+                    <li class="nav-item mega-dropdown">
+                        <a class="nav-link fw-bold" href="{% url 'category_samsung' %}">Samsung Galaxy</a>
+
+                        <div class="mega-menu rounded-bottom-4">
+                            <div class="container py-4">
+                                <div class="row justify-content-center">
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_samsung' %}?series=Z" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/samsung-galaxy-z.jpg' %}" alt="Galaxy Z" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Samsung Galaxy Z</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Biểu tượng tiên phong, linh hoạt biến hoá</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_samsung' %}?series=S" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/samsung-galaxy-s.jpg' %}" alt="Galaxy S" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Samsung Galaxy S</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Vi xử lý mạnh mẽ nhất</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_samsung' %}?series=A" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/samsung-galaxy-a.jpg' %}" alt="Galaxy A" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Samsung Galaxy A</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Mang đột phá công nghệ đến gần bạn hơn</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+
+                    <li class="nav-item mega-dropdown">
+                        <a class="nav-link fw-bold" href="{% url 'category_watch' %}">Galaxy Watch</a>
+
+                        <div class="mega-menu rounded-bottom-4">
+                            <div class="container py-4">
+                                <div class="row justify-content-center">
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_watch' %}?series=watch8" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/watch8.jpg' %}" alt="Galaxy Watch8" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Galaxy Watch 8| Watch Ultra 2025</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Chăm sóc sức khỏe toàn diện với AI watch</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_watch' %}?series=watch7" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/watch7.jpg' %}" alt="Galaxy Watch7" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Galaxy Watch 7| Watch Ultra</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Trải nghiệm công nghệ theo dõi sức khỏe tiên tiến</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_watch' %}?series=watch6" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/watch6.jpg' %}" alt="Galaxy Watch6" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Galaxy Watch 6</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Bắt đầu hành trình chăm sóc sức khỏe hàng ngày</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_watch' %}?series=fit" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/galaxy-fit.jpg' %}" alt="Galaxy Fit" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Galaxy Fit</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Tăng cường sức khỏe của bạn</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="nav-item mega-dropdown">
+                        <a class="nav-link fw-bold" href="{% url 'category_tab' %}">Galaxy Tab</a>
+
+                        <div class="mega-menu rounded-bottom-4">
+                            <div class="container py-4">
+                                <div class="row justify-content-center gap-4">
+
+                                    <div class="col-md-4">
+                                        <a href="{% url 'category_tab' %}?series=tab-s" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/galaxy-tab-s.jpg' %}" alt="Galaxy Tab S" style="width: 80px; height: 80px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Galaxy Tab S</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Màn hình lớn với sức mạnh mang tính cách mạng</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <a href="{% url 'category_tab' %}?series=tab-a" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/galaxy-tab-a.jpg' %}" alt="Galaxy Tab A" style="width: 80px; height: 80px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Galaxy Tab A</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Nhẹ và cơ động với thiết kế mỏng</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+
+                    <li class="nav-item mega-dropdown">
+                        <a class="nav-link fw-bold" href="{% url 'category_buds' %}">Galaxy Buds</a>
+
+                        <div class="mega-menu rounded-bottom-4">
+                            <div class="container py-4">
+                                <div class="row justify-content-center gap-2">
+
+                                    <div class="col-md-4">
+                                        <a href="{% url 'category_buds' %}?series=Buds_Thuong" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/galaxy-buds3.jpg' %}" alt="Galaxy Buds3" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Samsung Galaxy Buds</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Trải nghiệm âm thanh chất lượng</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <a href="{% url 'category_buds' %}?series=Buds_Pro" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/galaxy-buds3-pro.jpg' %}" alt="Galaxy Buds3 Pro" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Samsung Galaxy Buds Pro</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Âm thanh đắm chìm nhờ chất âm tuyệt đỉnh</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_buds' %}?series=Buds_Core" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/galaxy-buds-core.jpg' %}" alt="Galaxy Buds Core" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Galaxy Buds Core</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Trải nghiệm thông minh, thiết kế nhỏ gọn</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+
+                    <li class="nav-item mega-dropdown">
+                        <a class="nav-link fw-bold" href="{% url 'category_accessories' %}">Phụ kiện</a>
+
+                        <div class="mega-menu rounded-bottom-4">
+                            <div class="container py-4">
+                                <div class="row">
+
+                                    <div class="col-md-3 mb-3">
+                                        <a href="{% url 'category_accessories' %}?type=op-lung-bao-da" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/op-lung.jpg' %}" alt="Ốp lưng | Bao da" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Ốp lưng | Bao da</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Bảo vệ điện thoại của bạn</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3 mb-3">
+                                        <a href="{% url 'category_accessories' %}?type=bao-ve-man-hinh" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/bao-ve-man-hinh.jpg' %}" alt="Bảo vệ màn hình" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Bảo vệ màn hình</h6>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3 mb-3">
+                                        <a href="{% url 'category_accessories' %}?type=sac-cap" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/sac-cap.jpg' %}" alt="Sạc, cáp" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Sạc, cáp</h6>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3 mb-3">
+                                        <a href="{% url 'category_accessories' %}?type=sac-du-phong" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/sac-du-phong.jpg' %}" alt="Sạc dự phòng" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Sạc dự phòng</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.3;">Sạc và các sản phẩm khác</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_accessories' %}?type=phu-kien-watch" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/phu-kien-watch.jpg' %}" alt="Phụ kiện Watch" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Phụ kiện Watch</h6>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_accessories' %}?type=phu-kien-buds" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/phu-kien-buds.jpg' %}" alt="Phụ kiện Buds" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Phụ kiện Buds</h6>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'category_accessories' %}?type=thiet-bi-dinh-vi" class="mega-menu-item d-flex align-items-center text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/thiet-bi-dinh-vi.jpg' %}" alt="Thiết bị định vị" style="width: 70px; height: 70px; object-fit: contain;" class="me-3">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Thiết bị định vị</h6>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+
+                    <li class="nav-item mega-dropdown">
+                        <a class="nav-link fw-bold" href="{% url 'services' %}">Dịch Vụ</a>
+
+                        <div class="mega-menu rounded-bottom-4">
+                            <div class="container py-4">
+                                <div class="row align-items-start justify-content-center gap-3">
+
+                                    <div class="col-md-3">
+                                        <a href="{% url 'services' %}?type=sim-the" class="mega-menu-item d-flex align-items-start text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/sim-the.jpg' %}" alt="Sim Thẻ" style="width: 70px; height: 70px; object-fit: contain;" class="me-3 mt-1">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Sim Thẻ</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.4;">Sim điện thoại chất lượng, giá ưu đãi</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <a href="{% url 'services' %}?type=microsoft-office" class="mega-menu-item d-flex align-items-start text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/microsoft-office.jpg' %}" alt="Microsoft Office" style="width: 70px; height: 70px; object-fit: contain;" class="me-3 mt-1">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Microsoft Office</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.4;">Phần mềm Microsoft Office chính hãng, chất lượng cao, giá hấp dẫn</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <a href="{% url 'services' %}?type=samsung-care-plus" class="mega-menu-item d-flex align-items-start text-decoration-none text-dark p-2 rounded-3">
+                                            <img src="{% static 'samstore/images/samsung-care-plus.jpg' %}" alt="Samsung Care Plus" style="width: 70px; height: 70px; object-fit: contain;" class="me-3 mt-1">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">Samsung Care Plus</h6>
+                                                <p class="mb-0 text-muted" style="font-size: 0.8rem; line-height: 1.4;">Samsung Care+ là dịch vụ bảo hành mở rộng dành riêng cho chủ sở hữu điện thoại thông minh, máy tính bảng và đồng hồ thông minh Samsung Galaxy.</p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+
+                    <li class="nav-item"><a class="nav-link fw-bold" href="{% url 'news_list' %}">Tin Tức</a></li>
+                </ul>
+            </div>
+
+            <div class="icon-group d-flex align-items-center">
+                <form action="{% url 'search' %}" method="GET" class="d-flex align-items-center position-relative me-3">
+                    <input type="text" name="q" class="form-control form-control-sm rounded-pill"
+                           placeholder="Tìm sản phẩm..." style="padding-left: 15px; padding-right: 35px; width: 220px;"
+                           value="{{ request.GET.q }}">
+                    <button type="submit" class="btn position-absolute end-0 top-50 translate-middle-y border-0 text-dark" style="background: transparent;">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </form>
+
+                <a href="{% url 'comparison_view' %}" title="So sánh sản phẩm">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                    {% if request.session.comparison and request.session.comparison|length > 0 %}
+                        <span class="badge-cart">{{ request.session.comparison|length }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'cart_detail' %}">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    <span class="badge-cart">{{ cart|length }}</span>
+                </a>
+
+                <div class="dropdown user-dropdown d-inline-block pb-2 pt-2 position-relative">
+                    <a href="#" class="dropdown-toggle" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fa-regular fa-user"></i>
+                    </a>
+
+                    <ul class="dropdown-menu shadow-sm border-0 mt-0 rounded-3" style="right: 0; left: auto; min-width: 180px;" aria-labelledby="userMenu">
+                        {% if user.is_authenticated %}
+                            <li><h6 class="dropdown-header text-dark fw-bold px-3 py-2">Xin chào, {{ user.username }}!</h6></li>
+                            <li><hr class="dropdown-divider mb-1"></li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'profile' %}">
+                                    <i class="fa-regular fa-id-card me-2 text-primary"></i>Trang cá nhân
+                                </a>
+                            </li>
+                            <li><a class="dropdown-item" href="{% url 'order_history' %}"><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>Lịch sử đơn hàng</a></li>
+                            <li><a class="dropdown-item text-danger fw-bold" href="{% url 'logout' %}"><i class="fa-solid fa-right-from-bracket me-2"></i>Đăng xuất</a></li>
+                        {% else %}
+                            <li><a class="dropdown-item" href="{% url 'login' %}"><i class="fa-solid fa-arrow-right-to-bracket me-2 text-primary"></i>Đăng nhập</a></li>
+                            <li><a class="dropdown-item" href="{% url 'register' %}"><i class="fa-solid fa-user-plus me-2 text-primary"></i>Tạo tài khoản</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+    </nav>
+
+    {% block content %}
+    {% endblock %}
+
+    <footer id="gioi-thieu" style="background-color: #1a1b1e; color: #ffffff;" class="pt-5 pb-4 mt-5 text-start">
+        <div class="container">
+            <div class="row gy-4">
+                <div class="col-lg-3 col-md-6">
+                    <h3 class="fw-bold mb-3" style="font-family: 'Arial', sans-serif; letter-spacing: 1px;">SAMSTORE</h3>
+                    <p class="text-secondary" style="font-size: 0.85rem; line-height: 1.6;">
+                        Từ tháng 06/2026, Samstore - chính thức là đại lý uỷ quyền Samsung tại Việt Nam. Trở thành đối tác với Samsung giúp SamStore giữ vững cam kết luôn đem lại giá trị tốt nhất cho người dùng sản phẩm Samsung tại Việt Nam.
+                    </p>
+                    <p class="text-secondary mb-3" style="font-size: 0.85rem; line-height: 1.6;">
+                        Toàn bộ sản phẩm Samsung và nhiều sản phẩm phụ kiện... đều là hàng chính hãng được phân phối thông qua công ty Samsung Việt Nam, bảo hành tại các trung tâm uỷ quyền tại Việt Nam trong thời gian 12 tháng và đi kèm với mức giá tốt nhất thị trường từ SamStore.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <a href="https://www.facebook.com/thanh.nhan.929422" target="_blank" rel="noopener noreferrer" class="text-white d-flex align-items-center justify-content-center rounded-circle" style="width: 35px; height: 35px; background-color: #333; text-decoration: none;">
+                            <i class="fa-brands fa-facebook-f"></i>
+                        </a>
+                        <a href="https://zalo.me/0934802003" target="_blank" rel="noopener noreferrer" class="text-white d-flex align-items-center justify-content-center border border-secondary rounded-pill px-2" style="height: 35px; text-decoration: none; font-size: 0.8rem; font-weight: bold;">
+                            Zalo
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-2 col-md-6">
+                    <h6 class="fw-bold mb-3 mt-1">Về SamStore</h6>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><a href="{% url 'news_list' %}" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Tin Tức</a></li>
+                        <li class="mb-2"><a href="{% url 'info_page' slug='gioi-thieu' %}" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Giới thiệu</a></li>
+                        <li class="mb-2"><a href="{% url 'info_page' slug='phuong-thuc-thanh-toan' %}" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Phương thức thanh toán</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-2 col-md-6">
+                    <h6 class="fw-bold mb-3 mt-1">Hỗ trợ khách hàng</h6>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><a href="{% url 'info_page' slug='chinh-sach-bao-mat' %}" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Chính sách bảo mật</a></li>
+                        <li class="mb-2"><a href="{% url 'info_page' slug='chinh-sach-hoat-dong-chung' %}" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Chính sách hoạt động chung</a></li>
+                        <li class="mb-2"><a href="{% url 'info_page' slug='chinh-sach-tra-gop' %}" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Chính sách trả góp</a></li>
+                        <li class="mb-2"><a href="{% url 'info_page' slug='chinh-sach-giao-hang' %}" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Chính sách giao hàng</a></li>
+                        <li class="mb-2"><a href="{% url 'info_page' slug='chinh-sach-bao-hanh-va-doi-tra' %}" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Chính sách bảo hành và đổi trả</a></li>
+                        <li class="mb-2"><a href="{% url 'info_page' slug='huong-dan-thanh-toan' %}" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Hướng dẫn thanh toán</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-2 col-md-6">
+                    <h6 class="fw-bold mb-3 mt-1">Liên hệ</h6>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><a href="#" class="text-secondary text-decoration-none" style="font-size: 0.85rem;">Hệ thống cửa hàng</a></li>
+                        <li class="mb-2 text-secondary" style="font-size: 0.85rem;">
+                            Hotline: <a href="tel:24810070" class="text-white fw-bold text-decoration-none">24810070</a> (8h00 - 22h00)
+                        </li>
+                        <li class="mb-2 text-secondary" style="font-size: 0.85rem;">
+                            Email: <a href="mailto:uahoang22@gmail.com" class="text-white text-decoration-none">uahoang22@gmail.com</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="fw-bold mb-3 mt-1">Đăng ký nhận tin</h6>
+                    <p class="text-secondary mb-3" style="font-size: 0.85rem;">Nhập thông tin sản phẩm mới và chương trình khuyến mại của SamStore</p>
+                    <form method="POST" action="{% url 'newsletter_subscribe' %}">
+                        {% csrf_token %}
+                        <div class="input-group mb-3">
+                            <input type="email" name="email" class="form-control text-dark rounded-0 border-0 shadow-none" placeholder="Email của bạn" aria-label="Email của bạn" required style="font-size: 0.85rem; padding: 10px;">
+                            <button class="btn text-white rounded-0 fw-bold px-3" type="submit" style="background-color: #3b82f6; font-size: 0.85rem;">
+                                <i class="fa-solid fa-paper-plane me-1"></i> Đăng ký
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <hr class="border-secondary mt-4 mb-4" style="opacity: 0.3;">
+            <div class="row align-items-center">
+                <div class="col-md-9 text-secondary" style="font-size: 0.75rem; line-height: 1.5;">
+                    <p class="mb-1">© 2026 SAMSTORE - Hệ thống bán lẻ & đại lý uỷ quyền sản phẩm Samsung.</p>
+                    <p class="mb-1">Địa chỉ: TP. Hồ Chí Minh, Việt Nam</p>
+                    <p class="mb-0">Hotline: <a href="tel:24810070" class="text-secondary text-decoration-none">24810070</a> | Email: <a href="mailto:uahoang22@gmail.com" class="text-secondary text-decoration-none">uahoang22@gmail.com</a></p>
+                </div>
+                <div class="col-md-3 text-md-end text-center mt-3 mt-md-0">
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div class="floating-widgets">
+        <!-- Khung Chat Popup -->
+        <div class="chat-box" id="chatBox">
+            <div class="chat-header">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-robot text-primary fs-5"></i>
+                    <div>
+                        <div class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">SamBot SamStore</div>
+                        <div class="bot-status-row" id="botStatusRow">
+                            <span class="bot-status-dot" id="botStatusDot"></span>
+                            <span id="botStatusText">Trực tuyến · Trả lời ngay</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" id="closeChat" style="font-size: 0.8rem;"></button>
+            </div>
+            <div class="chat-body" id="chatBody">
+                <div class="msg-bubble msg-bot">
+                    Xin chào! Mình là SamBot. Bạn cần tư vấn thông tin hay giá bán sản phẩm Samsung nào hôm nay?
+                </div>
+            </div>
+            <div class="chat-footer d-flex gap-2">
+                <input type="text" id="chatInput" class="form-control form-control-sm rounded-pill px-3" placeholder="Nhập câu hỏi...">
+                <button class="btn btn-primary btn-sm rounded-circle px-2" id="sendBtn">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Nút Bấm Floating Cũ -->
+        <a href="#" class="scroll-top-btn"><i class="fa-solid fa-arrow-up"></i></a>
+        <div class="d-flex align-items-end gap-3">
+            <div class="chat-greeting" id="chatGreeting" style="cursor: pointer;">
+                <i class="fa-solid fa-store text-primary"></i> SAMSTORE<br>
+                <span class="text-muted" style="font-weight: 400;">Samstore xin chào!</span>
+            </div>
+            <div class="chat-btn" id="openChatBtn">
+                <i class="fa-solid fa-comment-dots"></i>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const chatBtn = document.getElementById('openChatBtn');
+        const chatGreeting = document.getElementById('chatGreeting');
+        const chatBox = document.getElementById('chatBox');
+        const closeChat = document.getElementById('closeChat');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const chatBody = document.getElementById('chatBody');
+        const botStatusDot = document.getElementById('botStatusDot');
+        const botStatusText = document.getElementById('botStatusText');
+
+        let isStaffHandover = false;
+
+        function setBotStatus(mode) {
+            if (!botStatusDot || !botStatusText) return;
+            botStatusDot.classList.remove('is-staff', 'is-busy', 'is-offline');
+
+            if (mode === 'staff') {
+                botStatusDot.classList.add('is-staff');
+                botStatusText.innerText = 'Nhân viên CSKH đang hỗ trợ';
+            } else if (mode === 'busy') {
+                botStatusDot.classList.add('is-busy');
+                botStatusText.innerText = 'Đang trả lời...';
+            } else if (mode === 'offline') {
+                botStatusDot.classList.add('is-offline');
+                botStatusText.innerText = 'Ngoại tuyến · Đang kết nối lại';
+            } else {
+                botStatusText.innerText = 'Trực tuyến · Trả lời ngay';
+            }
+        }
+
+        function toggleChat() {
+            if (chatBox.style.display === 'flex') {
+                chatBox.style.display = 'none';
+            } else {
+                chatBox.style.display = 'flex';
+                setBotStatus(isStaffHandover ? 'staff' : 'online');
+                chatInput.focus();
+            }
+        }
+
+        if (chatBtn) chatBtn.addEventListener('click', toggleChat);
+        if (chatGreeting) chatGreeting.addEventListener('click', toggleChat);
+        if (closeChat) closeChat.addEventListener('click', () => chatBox.style.display = 'none');
+
+        let typingBubble = null;
+        let typingTimer = null;
+
+        function showTypingIndicator() {
+            removeTypingIndicator();
+            typingBubble = document.createElement('div');
+            typingBubble.className = 'msg-bubble msg-bot text-muted fst-italic';
+            typingBubble.innerText = isStaffHandover ? 'Đang gửi tới nhân viên CSKH...' : 'SamBot đang kiểm tra sản phẩm...';
+            chatBody.appendChild(typingBubble);
+            chatBody.scrollTop = chatBody.scrollHeight;
+
+            typingTimer = setTimeout(() => {
+                removeTypingIndicator();
+                if (!isStaffHandover) {
+                    setBotStatus('online');
+                }
+            }, 4500);
+        }
+
+        function removeTypingIndicator() {
+            if (typingTimer) {
+                clearTimeout(typingTimer);
+                typingTimer = null;
+            }
+            if (typingBubble && typingBubble.parentNode) {
+                typingBubble.parentNode.removeChild(typingBubble);
+            }
+            typingBubble = null;
+        }
+
+        function appendMessage(sender, text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `msg-bubble msg-${sender}`;
+            msgDiv.innerText = text;
+            chatBody.appendChild(msgDiv);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function renderProductCards(products) {
+            if (!products || products.length === 0) return;
+
+            let cardsHtml = '<div class="product-cards-carousel" style="display: flex; gap: 10px; overflow-x: auto; padding: 10px 0; max-width: 100%;">';
+            products.slice(0, 4).forEach(p => {
+                const productSlug = p.slug || p.id;
+                cardsHtml += `
+                    <div class="card" style="min-width: 140px; max-width: 150px; border: 1px solid #ddd; border-radius: 8px; padding: 8px; background: #fff; text-align: center; flex-shrink: 0;">
+                        <img src="${p.image_url || '/static/images/default.jpg'}" style="width: 100%; height: 90px; object-fit: contain;">
+                        <p style="font-size: 12px; font-weight: bold; margin: 5px 0; height: 32px; overflow: hidden; color: #1d1d1f;">${p.name}</p>
+                        <p style="font-size: 12px; color: #d0011b; font-weight: bold; margin-bottom: 6px;">${p.price}</p>
+                        <a href="/san-pham/${productSlug}/" target="_blank" style="display: inline-block; font-size: 11px; background: #007bff; color: #fff; padding: 4px 8px; border-radius: 4px; text-decoration: none;">Xem ngay</a>
+                    </div>
+                `;
+            });
+            cardsHtml += '</div>';
+
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = cardsHtml;
+            chatBody.appendChild(wrapper);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        let customerRoomId = localStorage.getItem('customer_chat_room_id');
+        if (!customerRoomId) {
+            customerRoomId = 'guest_' + Math.random().toString(36).substring(2, 9);
+            localStorage.setItem('customer_chat_room_id', customerRoomId);
+        }
+
+        const wsProtocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+        const chatSocket = new WebSocket(
+            wsProtocol + window.location.host + '/ws/chat/' + customerRoomId + '/'
+        );
+
+        chatSocket.onopen = function() {
+            setBotStatus(isStaffHandover ? 'staff' : 'online');
+            chatSocket.send(JSON.stringify({
+                'action': 'fetch_history'
+            }));
+        };
+
+        chatSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+
+            if (data.type === 'presence_update') {
+                return;
+            }
+
+            if (data.history) {
+                removeTypingIndicator();
+                chatBody.innerHTML = '';
+                data.history.forEach(msg => {
+                    const senderType = msg.is_staff ? 'bot' : 'user';
+                    appendMessage(senderType, msg.message);
+                    if (msg.products && msg.products.length > 0) {
+                        renderProductCards(msg.products);
+                    }
+                });
+                setBotStatus(isStaffHandover ? 'staff' : 'online');
+                return;
+            }
+
+            if (!data.is_staff) return;
+
+            removeTypingIndicator();
+
+            const senderLabel = (data.sender || '').toLowerCase();
+            const isHumanStaff = senderLabel.includes('nhân viên') || senderLabel.includes('cskh') || senderLabel.includes('admin');
+            if (isHumanStaff) {
+                isStaffHandover = true;
+                setBotStatus('staff');
+            } else {
+                isStaffHandover = false;
+                setBotStatus('online');
+            }
+
+            if (data.message) {
+                appendMessage('bot', data.message);
+            }
+
+            if (data.products && data.products.length > 0) {
+                renderProductCards(data.products);
+            }
+        };
+
+        chatSocket.onclose = function(e) {
+            removeTypingIndicator();
+            setBotStatus('offline');
+            console.error('WebSocket đã ngắt kết nối.');
+        };
+
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (message === '') return;
+
+            appendMessage('user', message);
+
+            chatSocket.send(JSON.stringify({
+                'message': message,
+                'is_staff': false
+            }));
+
+            chatInput.value = '';
+            setBotStatus(isStaffHandover ? 'staff' : 'busy');
+            showTypingIndicator();
+        }
+
+        if (sendBtn) sendBtn.addEventListener('click', sendMessage);
+        if (chatInput) {
+            chatInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') sendMessage();
+            });
+        }
+    });
+    </script>
+</body>
+</html>

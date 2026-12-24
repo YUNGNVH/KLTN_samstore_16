@@ -1,0 +1,85 @@
+<div class="card border-0 shadow-sm p-4 sticky-top" style="border-radius: 16px; top: 20px; background-color: #ffffff; z-index: 10;">
+    <h4 class="fw-bold text-dark mb-4 fs-5">
+        <i class="fa-solid fa-sliders text-primary me-2"></i>Bộ lọc nâng cao
+    </h4>
+
+    <form method="GET" action="" id="filterForm">
+        <!-- Giữ lại tham số chọn dòng máy cũ nếu có -->
+        {% if current_series %}
+            <input type="hidden" name="series" value="{{ current_series }}">
+        {% endif %}
+
+        <!-- 1. BỘ LỌC GIÁ -->
+        <div class="filter-section mb-4">
+            <h6 class="fw-bold text-secondary text-uppercase mb-3" style="font-size: 0.75rem;">Khoảng Giá</h6>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="price" value="" id="price_all" onchange="this.form.submit()" {% if not selected_price %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="price_all" style="font-size: 0.9rem;">Tất cả</label>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="price" value="under_10m" id="price_1" onchange="this.form.submit()" {% if selected_price == 'under_10m' %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="price_1" style="font-size: 0.9rem;">Dưới 10 Triệu</label>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="price" value="10m_20m" id="price_2" onchange="this.form.submit()" {% if selected_price == '10m_20m' %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="price_2" style="font-size: 0.9rem;">10 - 20 Triệu</label>
+            </div>
+            {% if all_rams %} <!-- Nếu là điện thoại hoặc máy tính bảng thì có thêm các mốc giá cao -->
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="price" value="20m_30m" id="price_3" onchange="this.form.submit()" {% if selected_price == '20m_30m' %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="price_3" style="font-size: 0.9rem;">20 - 30 Triệu</label>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="price" value="over_30m" id="price_4" onchange="this.form.submit()" {% if selected_price == 'over_30m' %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="price_4" style="font-size: 0.9rem;">Trên 30 Triệu</label>
+            </div>
+            {% else %}
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="price" value="over_20m" id="price_over_20" onchange="this.form.submit()" {% if selected_price == 'over_20m' %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="price_over_20" style="font-size: 0.9rem;">Trên 20 Triệu</label>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 2. BỘ LỌC RAM & ROM (Chỉ hiển thị ở trang có hỗ trợ cấu hình) -->
+        {% if all_rams %}
+        <hr class="text-muted my-3" style="opacity: 0.15;">
+        <div class="filter-section mb-4">
+            <h6 class="fw-bold text-secondary text-uppercase mb-3" style="font-size: 0.75rem;">Dung lượng RAM</h6>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="ram" value="" id="ram_all" onchange="this.form.submit()" {% if not selected_ram %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="ram_all" style="font-size: 0.9rem;">Tất cả</label>
+            </div>
+            {% for r in all_rams %}
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="ram" value="{{ r }}" id="ram_{{ r }}" onchange="this.form.submit()" {% if selected_ram == r %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="ram_{{ r }}" style="font-size: 0.9rem;">{{ r }}</label>
+            </div>
+            {% endfor %}
+        </div>
+
+        <hr class="text-muted my-3" style="opacity: 0.15;">
+        <div class="filter-section mb-3">
+            <h6 class="fw-bold text-secondary text-uppercase mb-3" style="font-size: 0.75rem;">Bộ nhớ trong (ROM)</h6>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="rom" value="" id="rom_all" onchange="this.form.submit()" {% if not selected_rom %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="rom_all" style="font-size: 0.9rem;">Tất cả</label>
+            </div>
+            {% for o in all_roms %}
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="rom" value="{{ o }}" id="rom_{{ o }}" onchange="this.form.submit()" {% if selected_rom == o %}checked{% endif %}>
+                <label class="form-check-label text-dark" for="rom_{{ o }}" style="font-size: 0.9rem;">{{ o }}</label>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if is_filtering %}
+            <div class="mt-4">
+                <a href="{{ request.path }}" class="btn btn-sm btn-outline-danger w-100 fw-bold py-2" style="border-radius: 10px; font-size: 0.8rem;">
+                    Xóa bộ lọc
+                </a>
+            </div>
+        {% endif %}
+    </form>
+</div>

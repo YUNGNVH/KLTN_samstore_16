@@ -1,0 +1,306 @@
+{% extends "admin/change_list.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block extrahead %}
+{{ block.super }}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+
+<style>
+    :root, [data-theme="dark"], html, body {
+        --breadcrumbs-link-color: #1a73e8 !important;
+        --breadcrumbs-bg: #ffffff !important;
+        --breadcrumbs-fg: #333333 !important;
+    }
+
+    #content .breadcrumbs a,
+    .breadcrumbs a,
+    .breadcrumbs a:link,
+    .breadcrumbs a:visited,
+    html body .breadcrumbs a {
+        color: #1a73e8 !important;
+        font-weight: 600 !important;
+        text-decoration: none !important;
+    }
+
+    .breadcrumbs a:hover {
+        color: #1155cc !important;
+        text-decoration: underline !important;
+    }
+    :root, [data-theme="dark"], body, html {
+        --primary: #1a73e8 !important;
+        --body-bg: #f4f6f9 !important;
+        --body-fg: #333333 !important;
+        --header-bg: #ffffff !important;
+        --header-fg: #333333 !important;
+        --border-color: #eaedf1 !important;
+        --body-quiet-color: #5a6a85 !important;
+        --body-loud-color: #202124 !important;
+    }
+
+    body, #content, .breadcrumbs, th, td, input, select, button, .paginator, #changelist-filter {
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+    }
+
+    body #content {
+        background-color: #f4f6f9 !important;
+        padding: 24px 30px !important;
+    }
+
+    #content > h1 { display: none !important; }
+
+    .breadcrumbs {
+        background: #fff !important;
+        border-radius: 12px !important;
+        border: 1px solid #e3e6f0 !important;
+        padding: 12px 24px !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02) !important;
+        margin-bottom: 24px !important;
+    }
+
+    body .stats-grid-5-columns {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 16px !important;
+        margin-top: 15px !important;
+        margin-bottom: 25px !important;
+        clear: both !important;
+    }
+
+    @media (max-width: 1200px) {
+        body .stats-grid-5-columns { grid-template-columns: repeat(2, 1fr) !important; }
+    }
+    @media (max-width: 576px) {
+        body .stats-grid-5-columns { grid-template-columns: 1fr !important; }
+    }
+
+    body .card-dashboard-item {
+        background: #ffffff !important;
+        border: 1px solid #eaedf1 !important;
+        border-radius: 16px !important;
+        padding: 20px 24px !important;
+        position: relative !important;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.01) !important;
+        overflow: hidden !important;
+        transition: transform 0.2s ease !important;
+    }
+    body .card-dashboard-item:hover { transform: translateY(-3px) !important; }
+
+    body .card-dashboard-item h6 {
+        color: #5a6a85 !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.5px !important;
+        margin: 0 0 6px 0 !important;
+        padding: 0 !important;
+    }
+
+    body .card-dashboard-item h2 {
+        font-size: 24px !important;
+        font-weight: 700 !important;
+        margin: 0 0 4px 0 !important;
+        padding: 0 !important;
+    }
+    body .card-dashboard-item.gradient-revenue h2 { color: #10b981 !important; }
+    body .card-dashboard-item.gradient-orders h2 { color: #1a73e8 !important; }
+    body .card-dashboard-item.gradient-pending h2 { color: #f59e0b !important; }
+    body .card-dashboard-item.gradient-cancelled h2 { color: #6c757d !important; }
+
+    body .card-dashboard-item small {
+        color: #8fa0b4 !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        display: block !important;
+    }
+
+    body .card-dashboard-item i {
+        position: absolute !important;
+        right: 24px !important;
+        bottom: 20px !important;
+        font-size: 24px !important;
+    }
+    body .card-dashboard-item.gradient-revenue i { color: rgba(16, 185, 129, 0.15) !important; }
+    body .card-dashboard-item.gradient-orders i { color: rgba(26, 115, 232, 0.15) !important; }
+    body .card-dashboard-item.gradient-pending i { color: rgba(245, 158, 11, 0.15) !important; }
+    body .card-dashboard-item.gradient-cancelled i { color: rgba(108, 117, 125, 0.15) !important; }
+
+    body #changelist {
+        background: #fff !important;
+        border-radius: 16px !important;
+        border: 1px solid #eaedf1 !important;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.01) !important;
+        padding: 20px !important;
+    }
+
+    body #toolbar {
+        background: #f8f9fa !important;
+        border: 1px solid #eaedf1 !important;
+        border-radius: 10px !important;
+        padding: 14px 20px !important;
+        margin-bottom: 20px !important;
+    }
+
+    body #changelist-search input[type="text"] {
+        border: 1px solid #ced4da !important;
+        border-radius: 6px !important;
+        padding: 6px 12px !important;
+        background-color: #ffffff !important;
+        color: #333333 !important;
+    }
+
+    body #changelist-search input[type="submit"] {
+        background: #1a73e8 !important;
+        color: #fff !important;
+        font-weight: 600 !important;
+        border: none !important;
+        padding: 6px 18px !important;
+        border-radius: 6px !important;
+        margin-left: 8px !important;
+    }
+
+    body #result_list {
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        width: 100% !important;
+    }
+
+    body #result_list th {
+        background: #f8f9fa !important;
+        color: #4e5d6c !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        font-size: 12px !important;
+        letter-spacing: 0.5px !important;
+        padding: 10px 12px !important;
+        border-bottom: 2px solid #eaedf1 !important;
+        vertical-align: middle !important;
+    }
+
+    body #result_list td {
+        border-top: none !important;
+        border-bottom: 1px solid #eaedf1 !important;
+        padding: 8px 12px !important;
+        vertical-align: middle !important;
+    }
+
+    body #result_list tr:hover td {
+        background-color: #f8fafd !important;
+    }
+
+    body .actions {
+        background: #f8f9fa !important;
+        border: 1px solid #eaedf1 !important;
+        padding: 12px 20px !important;
+        border-radius: 10px !important;
+        color: #333333 !important;
+        margin-bottom: 20px !important;
+        width: 100% !important;
+        display: block !important;
+        box-sizing: border-box !important;
+    }
+
+    body .actions select {
+        border: 1px solid #ced4da !important;
+        border-radius: 6px !important;
+        padding: 4px 10px !important;
+        background-color: #ffffff !important;
+        color: #333333 !important;
+    }
+
+    body .actions button.button {
+        background: #1a73e8 !important;
+        color: #fff !important;
+        border: none !important;
+        padding: 6px 16px !important;
+        border-radius: 6px !important;
+        font-weight: 600 !important;
+    }
+
+    #result_list select,
+    #result_list td select {
+        color: #333333 !important;
+        font-weight: 500 !important;
+        border: 1px solid #ced4da !important;
+        border-radius: 6px !important;
+        padding: 4px 24px 4px 10px !important;
+        background-color: #ffffff !important;
+        font-size: 13px !important;
+        height: 30px !important;
+    }
+</style>
+{% endblock %}
+
+{% block object-tools %}
+    {{ block.super }}
+
+    <div class="stats-grid-5-columns">
+        <div class="card-dashboard-item gradient-revenue">
+            <h6>Doanh thu thực tế</h6>
+            <h2>{{ total_revenue }}₫</h2>
+            <small>(Chỉ tính đơn đã thanh toán)</small>
+            <i class="fa-solid fa-money-bill-wave"></i>
+        </div>
+
+        <div class="card-dashboard-item gradient-orders">
+            <h6>Tổng đơn hàng</h6>
+            <h2>{{ total_orders }} đơn</h2>
+            <small>Đơn hàng trên hệ thống</small>
+            <i class="fa-solid fa-cart-shopping"></i>
+        </div>
+
+        <div class="card-dashboard-item gradient-pending">
+            <h6>Đơn chờ xử lý</h6>
+            <h2>{{ pending_orders }} đơn</h2>
+            <small>Cần duyệt & Giao hàng</small>
+            <i class="fa-solid fa-clock"></i>
+        </div>
+
+        <div class="card-dashboard-item gradient-cancelled">
+            <h6>Tỷ lệ hủy đơn</h6>
+            <h2>{{ cancelled_rate }}%</h2>
+            <small>Tỷ lệ hủy trên tổng đơn</small>
+            <i class="fa-solid fa-percent"></i>
+        </div>
+
+        <div class="card-dashboard-item" style="border-left: 4px solid #ef4444;">
+            <h6>Đơn đã hủy</h6>
+            <h2 style="color: #ef4444;">{{ cancelled_orders }} đơn</h2>
+            <small>Đơn hàng bị hủy bỏ</small>
+            <i class="fa-solid fa-ban" style="color: rgba(239, 68, 68, 0.15);"></i>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    {{ block.super }}
+
+    <style>
+        button[name="_save"],
+        input[name="_save"],
+        .submit-row,
+        #changelist-form button[type="submit"] {
+            display: none !important;
+        }
+    </style>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const systemSelects = document.querySelectorAll("#result_list select[name^='form-']");
+            systemSelects.forEach(function(select) {
+                select.addEventListener("change", function() {
+                    const saveButton = document.querySelector("button[name='_save']") || document.querySelector("input[name='_save']");
+                    if (saveButton) saveButton.click();
+                });
+            });
+
+            const paidSelects = document.querySelectorAll("#result_list select[name$='-paid']");
+            paidSelects.forEach(function(select) {
+                select.addEventListener("change", function() {
+                    const saveButton = document.querySelector("button[name='_save']") || document.querySelector("input[name='_save']");
+                    if (saveButton) saveButton.click();
+                });
+            });
+        });
+    </script>
+{% endblock %}[cite: 11]

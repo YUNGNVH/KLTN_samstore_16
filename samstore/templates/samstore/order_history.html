@@ -1,0 +1,343 @@
+{% extends 'samstore/base.html' %}
+    {% load humanize %}
+
+    {% block content %}
+    <style>
+        body { background-color: #f5f5f7; }
+
+        /* Style cho các nút Tab lọc trạng thái */
+        .order-tab-btn { border: none; background: white; color: #495057; padding: 10px 22px; border-radius: 20px; font-weight: 500; font-size: 0.9rem; transition: 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .order-tab-btn:hover { background: #e8f0fe; color: #1a73e8; }
+        .order-tab-btn.active { background: #1a73e8; color: white; font-weight: 600; box-shadow: 0 4px 12px rgba(26,115,232,0.25); }
+
+        /* Gọn hóa Box đơn hàng */
+        .order-card { background: white; border-radius: 16px; border: 1px solid #e3e3e3; padding: 20px; margin-bottom: 16px; transition: 0.3s; }
+        .order-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.05); border-color: #cbd5e1; }
+
+        /* Trạng thái đơn hàng thanh lịch */
+        .badge-status { padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; display: inline-block; }
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-processing { background-color: #d1ecf1; color: #0c5460; }
+        .status-shipped { background-color: #cce5ff; color: #004085; }
+        .status-delivered { background-color: #d4edda; color: #155724; }
+        .status-cancelled { background-color: #f8d7da; color: #721c24; }
+
+        /* Trạng thái thanh toán tự động cập nhật */
+        .badge-payment { padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; margin-left: 6px; display: inline-block; }
+        .pay-unpaid { background-color: #f8f9fa; color: #6c757d; border: 1px solid #dee2e6; }
+        .pay-paid { background-color: #e6f4ea; color: #137333; border: 1px solid #ceead6; }
+
+        .btn-toggle-detail { background: #f5f5f7; border: none; color: #1d1d1f; padding: 8px 18px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; transition: 0.2s; }
+        .btn-toggle-detail:hover { background: #1a73e8; color: white; }
+
+        /* Đường line kết nối tiến trình */
+        .progress-line { z-index: 1; margin-top: -12px; height: 3px !important; }
+    </style>
+
+    <div class="container my-5" style="max-width: 950px;">
+        <div class="d-flex align-items-center mb-4">
+            <i class="fa-solid fa-clock-rotate-left fs-3 text-primary me-3"></i>
+            <h2 class="fw-bold mb-0">Lịch sử mua hàng</h2>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-8">
+                <div class="p-4 rounded-4 shadow-sm text-white h-100 d-flex flex-column justify-content-center" style="background: linear-gradient(135deg, #1a73e8, #0d47a1);">
+                    <span class="text-white-50 small text-uppercase fw-bold d-block mb-1" style="letter-spacing: 0.5px;">Tổng giá trị tích lũy mua hàng</span>
+                    <h2 class="fw-bold m-0" style="font-size: 2.2rem;">{{ total_spent|intcomma }}₫</h2>
+                    <p class="mb-0 mt-2 text-white-50 small" style="font-size: 0.8rem;"><i class="fa-solid fa-circle-info me-1"></i> Số tiền được tính từ tổng các đơn hàng đã đặt.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-4 rounded-4 shadow-sm bg-white h-100 border d-flex align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-3 rounded-3" style="background-color: #e6f4ea; color: #137333;">
+                            <i class="fa-solid fa-box-open fs-2"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small d-block fw-semibold">Đơn hàng hoàn thành</span>
+                            <h4 class="fw-bold text-dark m-0">{{ success_orders_count }} Đơn hàng</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if orders %}
+            <!-- KHỐI TAB LỌC TRẠNG THÁI -->
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <button class="order-tab-btn active" onclick="filterOrders('all')">Tất cả</button>
+                <button class="order-tab-btn" onclick="filterOrders('Pending')">Chờ xử lý</button>
+                <button class="order-tab-btn" onclick="filterOrders('Processing')">Đã xác nhận</button>
+                <button class="order-tab-btn" onclick="filterOrders('Shipped')">Đang giao</button>
+                <button class="order-tab-btn" onclick="filterOrders('Delivered')">Đã giao</button>
+                <button class="order-tab-btn" onclick="filterOrders('Canceled')">Đã hủy</button>
+            </div>
+
+            <div class="order-list">
+                {% for order in orders %}
+                {% with status=order.status|lower %}
+                <!-- Map data-status để lọc Tab chạy chính xác bất kể dữ liệu lưu kiểu gì -->
+                <div class="order-card shadow-sm" id="order-{{ order.id }}"
+                     data-status="{% if status == 'delivered' or status == 'completed' or status == 'đã giao' %}Delivered{% elif status == 'canceled' or status == 'cancelled' or status == 'hủy đơn' or status == 'đã hủy' %}Canceled{% elif status == 'shipped' or status == 'đang giao' %}Shipped{% elif status == 'processing' or status == 'đã xác nhận' or status == 'xác nhận' %}Processing{% else %}Pending{% endif %}">
+
+                    <!-- 1. PHẦN HIỂN THỊ TỔNG QUAN -->
+                    <div class="row align-items-center g-3">
+                        <div class="col-6 col-md-3">
+                            <span class="text-muted small d-block">Mã đơn hàng</span>
+                            <strong class="text-dark">#{{ order.id }}</strong>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <span class="text-muted small d-block">Ngày đặt mua</span>
+                            <span class="fw-semibold text-dark" style="font-size: 0.9rem;">{{ order.created_at|date:"d/m/Y H:i" }}</span>
+                        </div>
+                        <div class="col-12 col-md-4 text-start text-md-center">
+                            <!-- Badge Trạng thái đơn hàng linh hoạt -->
+                            {% if status == 'pending' or status == 'chờ xử lý' %}
+                                <span class="badge-status status-pending"><i class="fa-solid fa-clock me-1"></i> Chờ xử lý</span>
+                            {% elif status == 'processing' or status == 'đã xác nhận' or status == 'xác nhận' %}
+                                <span class="badge-status status-processing"><i class="fa-solid fa-check-double me-1"></i> Đã xác nhận</span>
+                            {% elif status == 'shipped' or status == 'đang giao' %}
+                                <span class="badge-status status-shipped"><i class="fa-solid fa-truck-fast me-1"></i> Đang giao</span>
+                            {% elif status == 'delivered' or status == 'completed' or status == 'đã giao' %}
+                                <span class="badge-status status-delivered"><i class="fa-solid fa-circle-check me-1"></i> Đã giao</span>
+                            {% elif status == 'canceled' or status == 'cancelled' or status == 'hủy đơn' or status == 'đã hủy' %}
+                                <span class="badge-status status-cancelled"><i class="fa-solid fa-circle-xmark me-1"></i> Đã hủy</span>
+                            {% else %}
+                                <span class="badge-status status-processing"><i class="fa-solid fa-circle-info me-1"></i> {{ order.status }}</span>
+                            {% endif %}
+
+                            <!-- Badge Thanh toán (Cập nhật: Đơn đã giao thành công hoặc order.paid = True đều coi là Đã thanh toán) -->
+                            {% if order.paid or status == 'delivered' or status == 'completed' or status == 'đã giao' %}
+                                <span class="badge-payment pay-paid"><i class="fa-solid fa-circle-check me-1"></i> Đã thanh toán</span>
+                            {% else %}
+                                <span class="badge-payment pay-unpaid"><i class="fa-solid fa-circle-exclamation me-1"></i> Chưa thanh toán</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-md-2 text-end">
+                            <button class="btn-toggle-detail w-100" type="button" data-bs-toggle="collapse" data-bs-target="#orderCollapse{{ order.id }}">
+                                Chi tiết <i class="fa-solid fa-chevron-down small ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Chân card -->
+                    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+                        <span class="text-muted small">Hình thức: <strong class="text-dark">{{ order.get_payment_method_display }}</strong></span>
+                        <div class="d-flex align-items-center gap-3">
+                            <!-- 🚀 BỔ SUNG: NÚT THANH TOÁN LẠI (NẾU CHƯA TT, KHÔNG PHẢI COD & TRONG VÒNG 15 PHÚT) -->
+                            {% if order.is_retry_eligible and order.payment_method != 'COD' %}
+                                <div class="d-flex align-items-center gap-2">
+                                    <a href="{% url 'retry_payment' order.id %}" class="btn btn-sm btn-danger fw-bold shadow-sm px-3 rounded-pill animate-pulse">
+                                        <i class="fa-solid fa-rotate-right me-1"></i>Thanh toán lại
+                                    </a>
+                                    <small class="text-danger fw-semibold" style="font-size: 0.75rem;">
+                                        ⏰ <span class="retry-timer" data-seconds="{{ order.remaining_retry_seconds }}">15:00</span>
+                                    </small>
+                                </div>
+                            {% endif %}
+                            <div>
+                                <span class="text-muted small me-2">Tổng tiền:</span>
+                                <span class="text-danger fw-bold fs-5">{{ order.get_total_cost|intcomma }}₫</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. PHẦN CHI TIẾT ẨN BÊN TRONG -->
+                    <div class="collapse mt-4 pt-3 border-top" id="orderCollapse{{ order.id }}">
+
+                        <div class="p-3 bg-light rounded-3 mb-4" style="font-size: 0.88rem;">
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <p class="text-muted mb-1"><i class="fa-solid fa-user me-2"></i>Người nhận: <strong class="text-dark">{{ order.full_name }} - {{ order.phone }}</strong></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="text-muted mb-1"><i class="fa-solid fa-location-dot me-2"></i>Giao đến: <strong class="text-dark">{{ order.address }}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Khối Tiến trình Đơn hàng -->
+                        <h6 class="fw-bold text-secondary mb-3" style="font-size: 0.8rem;"><i class="fa-solid fa-bars-staged me-1"></i> TIẾN TRÌNH ĐƠN HÀNG:</h6>
+                        <div class="row justify-content-between mb-4 mt-4 px-3 px-md-5">
+                            <!-- Mốc 1: Đặt hàng -->
+                            <div class="col text-center position-relative">
+                                <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center {% if status != 'canceled' and status != 'cancelled' and status != 'hủy đơn' and status != 'đã hủy' %}bg-success text-white shadow{% else %}bg-secondary text-white{% endif %}" style="width: 40px; height: 40px; z-index: 2; position: relative;">
+                                    <i class="fa-solid fa-file-invoice small"></i>
+                                </div>
+                                <p class="mt-2 fw-bold mb-0 text-dark" style="font-size: 0.8rem;">Đặt hàng</p>
+                                <div class="position-absolute top-50 start-50 w-100 border-top border-3 progress-line {% if status == 'processing' or status == 'shipped' or status == 'delivered' or status == 'completed' or status == 'đã xác nhận' or status == 'đang giao' or status == 'đã giao' %}border-success{% else %}border-light{% endif %}"></div>
+                            </div>
+
+                            <!-- Mốc 2: Xác nhận -->
+                            <div class="col text-center position-relative">
+                                <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center {% if status == 'processing' or status == 'shipped' or status == 'delivered' or status == 'completed' or status == 'đã xác nhận' or status == 'đang giao' or status == 'đã giao' %}bg-success text-white shadow{% else %}bg-light text-muted border{% endif %}" style="width: 40px; height: 40px; z-index: 2; position: relative;">
+                                    <i class="fa-solid fa-box small"></i>
+                                </div>
+                                <p class="mt-2 fw-bold mb-0 text-dark" style="font-size: 0.8rem;">Xác nhận</p>
+                                <div class="position-absolute top-50 start-50 w-100 border-top border-3 progress-line {% if status == 'shipped' or status == 'delivered' or status == 'completed' or status == 'đang giao' or status == 'đã giao' %}border-success{% else %}border-light{% endif %}"></div>
+                            </div>
+
+                            <!-- Mốc 3: Đang giao -->
+                            <div class="col text-center position-relative">
+                                <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center {% if status == 'shipped' or status == 'delivered' or status == 'completed' or status == 'đang giao' or status == 'đã giao' %}bg-success text-white shadow{% else %}bg-light text-muted border{% endif %}" style="width: 40px; height: 40px; z-index: 2; position: relative;">
+                                    <i class="fa-solid fa-truck-fast small"></i>
+                                </div>
+                                <p class="mt-2 fw-bold mb-0 text-dark" style="font-size: 0.8rem;">Đang giao</p>
+                                <div class="position-absolute top-50 start-50 w-100 border-top border-3 progress-line {% if status == 'delivered' or status == 'completed' or status == 'đã giao' %}border-success{% else %}border-light{% endif %}"></div>
+                            </div>
+
+                            <!-- Mốc 4: Hoàn tất -->
+                            <div class="col text-center position-relative">
+                                <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center {% if status == 'delivered' or status == 'completed' or status == 'đã giao' %}bg-success text-white shadow{% else %}bg-light text-muted border{% endif %}" style="width: 40px; height: 40px; z-index: 2; position: relative;">
+                                    <i class="fa-solid fa-circle-check small"></i>
+                                </div>
+                                <p class="mt-2 fw-bold mb-0 text-dark" style="font-size: 0.8rem;">Hoàn tất</p>
+                            </div>
+                        </div>
+
+                        <!-- Bảng danh sách sản phẩm trong đơn -->
+                        <div class="table-responsive bg-light p-3 rounded-3 mt-4">
+                            <h6 class="fw-bold mb-3 border-bottom pb-2" style="font-size: 0.85rem;"><i class="fa-solid fa-box-open me-1"></i> DANH SÁCH SẢN PHẨM:</h6>
+                            <table class="table table-borderless align-middle mb-0" style="font-size: 0.9rem;">
+                                <tbody>
+                                    {% for item in order.items.all %}
+                                    <tr class="border-bottom border-white">
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                {% if item.product.image %}
+                                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" style="width: 50px; height: 50px; object-fit: contain;" class="me-3 bg-white rounded p-1 shadow-sm">
+                                                {% endif %}
+                                                <a href="{% url 'product_detail' item.product.slug %}" class="fw-medium text-dark text-decoration-none hover-primary">{{ item.product.name }}</a>
+                                            </div>
+                                        </td>
+                                        <td class="text-muted text-nowrap">{{ item.formatted_price }}₫</td>
+                                        <td class="text-center fw-bold text-nowrap">x{{ item.quantity }}</td>
+                                        <td class="text-end fw-bold text-danger text-nowrap">{{ item.formatted_cost }}₫</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+                {% endwith %}
+                {% endfor %}
+            </div>
+
+            <!-- 🚀 THANH PHÂN TRANG (CHỈ HIỂN THỊ KHI CÓ TRÊN 1 TRANG) -->
+            {% if orders.has_other_pages %}
+            <nav class="d-flex justify-content-center mt-4">
+                <ul class="pagination pagination-md shadow-sm rounded-pill overflow-hidden">
+                    <!-- Nút Trước -->
+                    {% if orders.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link border-0 fw-semibold px-3" href="?page={{ orders.previous_page_number }}">
+                                <i class="fa-solid fa-chevron-left me-1 small"></i> Trước
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link border-0 fw-semibold px-3 text-muted"><i class="fa-solid fa-chevron-left me-1 small"></i> Trước</span>
+                        </li>
+                    {% endif %}
+
+                    <!-- Các số trang -->
+                    {% for i in orders.paginator.page_range %}
+                        {% if orders.number == i %}
+                            <li class="page-item active">
+                                <span class="page-link border-0 fw-bold bg-primary text-white px-3">{{ i }}</span>
+                            </li>
+                        {% else %}
+                            <li class="page-item">
+                                <a class="page-link border-0 fw-semibold px-3 text-dark" href="?page={{ i }}">{{ i }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- Nút Sau -->
+                    {% if orders.has_next %}
+                        <li class="page-item">
+                            <a class="page-link border-0 fw-semibold px-3" href="?page={{ orders.next_page_number }}">
+                                Sau <i class="fa-solid fa-chevron-right ms-1 small"></i>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link border-0 fw-semibold px-3 text-muted">Sau <i class="fa-solid fa-chevron-right ms-1 small"></i></span>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+        {% else %}
+            <div class="text-center py-5 bg-white rounded-4 shadow-sm border-0">
+                <i class="fa-solid fa-box-open text-muted mb-3" style="font-size: 5rem;"></i>
+                <h4 class="text-muted fw-bold">Bạn chưa có đơn hàng nào.</h4>
+                <p class="text-secondary mb-4">Hãy nhanh tay lấp đầy danh sách bằng những món đồ yêu thích nhé!</p>
+                <a href="{% url 'home' %}" class="btn btn-primary px-5 py-2 rounded-pill fw-bold fs-5">Bắt đầu mua sắm ngay</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- CODE JS XỬ LÝ LỌC TAB, CUỘN TRUY CẬP TỪ LINK EMAIL & ĐẾM NGƯỢC 15 PHÚT -->
+    <script>
+        function filterOrders(status) {
+            const buttons = document.querySelectorAll('.order-tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+
+            const cards = document.querySelectorAll('.order-card');
+            cards.forEach(card => {
+                const cardStatus = card.getAttribute('data-status');
+                if (status === 'all' || cardStatus === status) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            // 1. Xử lý cuộn đến đơn hàng từ Email
+            const hash = window.location.hash;
+            if (hash) {
+                const targetCard = document.querySelector(hash);
+                if (targetCard) {
+                    targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                    const collapseEl = targetCard.querySelector('.collapse');
+                    if (collapseEl) {
+                        const bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl);
+                        bsCollapse.show();
+                    }
+                }
+            }
+
+            // 2. Xử lý đồng hồ đếm ngược 15 phút cho Thanh toán lại
+            const timers = document.querySelectorAll('.retry-timer');
+            timers.forEach(timer => {
+                let seconds = parseInt(timer.getAttribute('data-seconds'));
+                const interval = setInterval(() => {
+                    if (seconds <= 0) {
+                        clearInterval(interval);
+                        // Ẩn nút thanh toán lại khi hết giờ
+                        const parentContainer = timer.closest('.d-flex.align-items-center.gap-2');
+                        if (parentContainer) {
+                            parentContainer.innerHTML = '<span class="text-muted small fw-semibold">Đã hết hạn thanh toán</span>';
+                        }
+                    } else {
+                        seconds--;
+                        const mins = Math.floor(seconds / 60);
+                        const secs = seconds % 60;
+                        timer.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                    }
+                }, 1000);
+            });
+        });
+    </script>
+    {% endblock %}

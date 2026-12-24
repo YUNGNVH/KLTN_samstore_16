@@ -1,0 +1,242 @@
+{% extends 'samstore/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="fw-bold mb-4">💳 Thanh toán đơn hàng</h2>
+
+    <form method="POST" action="{% url 'checkout' %}">
+        {% csrf_token %}
+        <div class="row g-4">
+
+            <!-- CỘT TRÁI: ĐIỀN THÔNG TIN & CHỌN PTTT -->
+            <div class="col-lg-7">
+                <!-- 🔥 CHỌN NHANH TỪ SỔ ĐỊA CHỈ & NÚT THÊM ĐỊA CHỈ MỚI -->
+                <div class="card p-3 border-primary shadow-sm mb-4" style="border-radius: 15px; background: #f8f9fa;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-primary m-0"><i class="fa-solid fa-location-dot me-2"></i>Chọn nhanh từ Sổ Địa Chỉ của bạn</h6>
+                        <!-- Nút kích hoạt Modal Thêm Địa Chỉ Nhanh -->
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#quickAddAddressModal">
+                            <i class="fa-solid fa-plus me-1"></i> Thêm địa chỉ mới
+                        </button>
+                    </div>
+
+                    {% if user_addresses %}
+                    <select id="addressSelect" class="form-select mt-2" onchange="fillAddress(this)">
+                        <option value="">-- Chọn địa chỉ đã lưu --</option>
+                        {% for addr in user_addresses %}
+                            <option value="{{ addr.full_name }}" data-phone="{{ addr.phone }}" data-address="{{ addr.street_address }}{% if addr.district %}, {{ addr.district }}{% endif %}, {{ addr.city }}" {% if addr.is_default %}selected{% endif %}>
+                                [{% if addr.is_default %}MẶC ĐỊNH - {% endif %}{{ addr.get_address_type_display }}] {{ addr.full_name }} - {{ addr.phone }} - {{ addr.street_address }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% endif %}
+                </div>
+
+                <!-- 1. Thông tin nhận hàng -->
+                <div class="card p-4 border-0 shadow-sm mb-4" style="border-radius: 15px; background: #fff;">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-truck me-2"></i>Thông tin nhận hàng</h5>
+
+                    <div class="mb-3">
+                        <label class="form-label">Họ và tên người nhận</label>
+                        <input type="text" name="full_name" class="form-control" placeholder="Nhập họ và tên" value="{{ initial_data.full_name|default:'' }}" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Địa chỉ Email</label>
+                            <input type="email" name="email" class="form-control" placeholder="admin@example.com" value="{{ initial_data.email|default:'' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Số điện thoại liên hệ</label>
+                            <input type="text" name="phone" class="form-control" placeholder="Nhập số điện thoại" value="{{ initial_data.phone|default:'' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Địa chỉ giao hàng chi tiết</label>
+                        <input type="text" name="address" class="form-control" placeholder="Nhập địa chỉ giao hàng" value="{{ initial_data.address|default:'' }}" required>
+                    </div>
+                </div>
+
+                <!-- 2. Hình thức thanh toán -->
+                <div class="card p-4 border-0 shadow-sm mb-4" style="border-radius: 15px; background: #fff;">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-credit-card me-2"></i>Hình thức thanh toán</h5>
+
+                    <div class="form-check p-3 border rounded-3 mb-3 d-flex align-items-center gap-2">
+                        <input class="form-check-input ms-1 me-2" type="radio" name="payment_method" id="cod" value="COD" checked>
+                        <label class="form-check-label fw-semibold w-100" for="cod">
+                            Thanh toán khi nhận hàng (COD)
+                        </label>
+                    </div>
+
+                    <div class="form-check p-3 border rounded-3 mb-3 d-flex align-items-center gap-2">
+                        <input class="form-check-input ms-1 me-2" type="radio" name="payment_method" id="bank" value="BANK_TRANSFER">
+                        <label class="form-check-label fw-semibold w-100" for="bank">
+                            Chuyển khoản ngân hàng (VietQR)
+                        </label>
+                    </div>
+
+                    <div class="form-check p-3 border rounded-3 mb-3 d-flex align-items-center gap-2">
+                        <input class="form-check-input ms-1 me-2" type="radio" name="payment_method" id="momo" value="MOMO">
+                        <label class="form-check-label fw-semibold w-100" for="momo">
+                            Ví điện tử MoMo
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-3 mt-4 fw-bold fs-5" style="border-radius: 12px; background-color: #1d398d;">
+                        ✔ XÁC NHẬN ĐẶT HÀNG
+                    </button>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI: TÓM TẮT ĐƠN HÀNG -->
+            <div class="col-lg-5">
+                <div class="card p-4 border-0 shadow-sm" style="border-radius: 15px; background: #fff;">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-basket-shopping me-2"></i>Tóm tắt đơn hàng</h5>
+
+                    {% for item in cart %}
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <span class="badge bg-secondary me-2">{{ item.quantity }}</span>
+                                <span class="fw-semibold">{{ item.product.name }}</span>
+                            </div>
+                            <strong>{{ item.total_price|intcomma }}₫</strong>
+                        </div>
+                    {% endfor %}
+
+                    <hr class="my-3">
+
+                    <!-- Tạm tính -->
+                    <div class="d-flex justify-content-between mb-2 text-muted">
+                        <span>Tạm tính:</span>
+                        <span>{{ cart.get_total_price|intcomma }}₫</span>
+                    </div>
+
+                    <!-- Hiển thị giảm giá nếu có mã giảm giá trong session -->
+                    {% if request.session.coupon_code and discount_amount > 0 %}
+                    <div class="d-flex justify-content-between mb-2 text-success">
+                        <span>Giảm giá (Mã: <b>{{ request.session.coupon_code }}</b>):</span>
+                        <span>-{{ formatted_discount_amount }}₫</span>
+                    </div>
+                    {% endif %}
+
+                    <!-- Tổng thanh toán cuối cùng -->
+                    <div class="d-flex justify-content-between fs-5 fw-bold mt-2 pt-2 border-top">
+                        <span>Tổng tiền thanh toán:</span>
+                        <span class="text-danger">
+                            {% if request.session.coupon_code and discount_amount > 0 %}
+                                {{ formatted_final_price }}₫
+                            {% else %}
+                                {{ cart.get_total_price|intcomma }}₫
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<!-- 🔥 MODAL THÊM ĐỊA CHỈ NHANH (HIỂN THỊ KHI BẤM NÚT) -->
+<div class="modal fade" id="quickAddAddressModal" tabindex="-1" aria-labelledby="quickAddAddressModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold text-primary" id="quickAddAddressModalLabel">
+                    <i class="fa-solid fa-location-dot me-2"></i>Thêm Địa Chỉ Giao Hàng Mới
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="quickAddAddressForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Họ và tên người nhận</label>
+                        <input type="text" class="form-control" name="receiver_name" required placeholder="Nhập họ tên...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Số điện thoại</label>
+                        <input type="text" class="form-control" name="phone_number" required placeholder="Nhập số điện thoại...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Địa chỉ chi tiết (Số nhà, tên đường...)</label>
+                        <textarea class="form-control" name="detail_address" rows="2" required placeholder="Ví dụ: 123 Tân Kỳ Tân Quý..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Quận / Huyện</label>
+                        <input type="text" class="form-control" name="district" placeholder="Ví dụ: Quận Bình Tân">
+                    </div>
+                    <div class="mb-3">
+    <label class="form-label fw-semibold">Tỉnh / Thành phố</label>
+    <input type="text" class="form-control" name="city" value="TP. Hồ Chí Minh" placeholder="Nhập tỉnh/thành phố...">
+</div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="quick_is_default" name="is_default">
+                        <label class="form-check-label text-muted" for="quick_is_default">Đặt làm địa chỉ mặc định</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary btn-sm px-3 rounded-pill" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary btn-sm px-4 rounded-pill fw-bold" id="saveQuickAddressBtn">Lưu địa chỉ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 🔥 SCRIPT XỬ LÝ ĐIỀN NHANH VÀ AJAX LƯU ĐỊA CHỈ MỚI KHÔNG TẢI LẠI TRANG -->
+<script>
+function fillAddress(selectElem) {
+    const selectedOption = selectElem.options[selectElem.selectedIndex];
+    if (selectedOption.value) {
+        document.querySelector('input[name="full_name"]').value = selectedOption.value;
+        document.querySelector('input[name="phone"]').value = selectedOption.getAttribute('data-phone');
+        document.querySelector('input[name="address"]').value = selectedOption.getAttribute('data-address');
+    }
+}
+
+// Xử lý sự kiện lưu địa chỉ nhanh qua AJAX
+document.getElementById('saveQuickAddressBtn').addEventListener('click', function () {
+    const form = document.getElementById('quickAddAddressForm');
+    const formData = new FormData(form);
+
+    fetch("{% url 'quick_add_address_api' %}", {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            // Đóng modal
+            let modalEl = document.getElementById('quickAddAddressModal');
+            let modal = bootstrap.Modal.getInstance(modalEl);
+            modal.hide();
+            form.reset();
+
+// Tự động điền dữ liệu vào form checkout chính ngay lập tức
+document.querySelector('input[name="full_name"]').value = formData.get('receiver_name');
+document.querySelector('input[name="phone"]').value = formData.get('phone_number');
+document.querySelector('input[name="address"]').value = formData.get('detail_address') +
+    (formData.get('district') ? ', ' + formData.get('district') : '') +
+    ', ' + (formData.get('city') || 'TP. Hồ Chí Minh');
+
+            alert('Thêm và áp dụng địa chỉ mới thành công!');
+            location.reload(); // Tải lại nhẹ để cập nhật danh sách sổ địa chỉ
+        } else {
+            alert('Lỗi: ' + (data.message || 'Không thể lưu địa chỉ.'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Đã xảy ra lỗi kết nối hệ thống.');
+    });
+});
+</script>
+{% endblock %}
+```[cite: 6]

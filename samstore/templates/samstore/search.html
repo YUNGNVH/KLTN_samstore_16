@@ -1,0 +1,39 @@
+{% extends 'samstore/base.html' %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="mb-4">
+        {% if query %}
+            <h3 class="fw-bold">Kết quả tìm kiếm cho: "<span class="text-primary">{{ query }}</span>"</h3>
+            <p class="text-muted">Tìm thấy {{ results|length }} sản phẩm phù hợp.</p>
+        {% else %}
+            <h3 class="fw-bold">Vui lòng nhập từ khóa để tìm kiếm!</h3>
+        {% endif %}
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
+        {% for product in results %}
+        <div class="col">
+            <div class="card h-100 product-card border-0 shadow-sm rounded-4 overflow-hidden">
+                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" style="object-fit: contain; height: 200px; padding: 20px;">
+                
+                <div class="card-body text-center">
+                    <h6 class="card-title fw-bold mb-2">{{ product.name }}</h6>
+                    <p class="card-text text-danger fw-bold mb-3">{{ product.price }}₫</p>
+                    
+                    <a href="#" class="btn btn-primary rounded-pill w-100 fw-medium">Mua Ngay</a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+            {% if query %}
+            <div class="col-12 text-center mt-5">
+                <i class="fa-regular fa-face-frown fs-1 text-muted mb-3"></i>
+                <h5 class="text-muted">Rất tiếc, không có sản phẩm nào khớp với tìm kiếm của bạn.</h5>
+                <a href="{% url 'home' %}" class="btn btn-outline-dark mt-3">Quay lại trang chủ</a>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
