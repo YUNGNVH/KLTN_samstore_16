@@ -8,4 +8,4 @@ staticfiles/
 venv/
 .idea/
 .vscode/
-*.xlsx
+*.xlsx.coverage
