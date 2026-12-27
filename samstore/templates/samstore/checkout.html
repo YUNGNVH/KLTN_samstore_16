@@ -85,6 +85,13 @@
                         </label>
                     </div>
 
+                    <div class="form-check p-3 border rounded-3 mb-3 d-flex align-items-center gap-2">
+                        <input class="form-check-input ms-1 me-2" type="radio" name="payment_method" id="zalopay" value="ZALOPAY">
+                        <label class="form-check-label fw-semibold w-100" for="zalopay">
+                            Ví điện tử ZaloPay
+                        </label>
+                    </div>
+
                     <button type="submit" class="btn btn-primary w-100 py-3 mt-4 fw-bold fs-5" style="border-radius: 12px; background-color: #1d398d;">
                         ✔ XÁC NHẬN ĐẶT HÀNG
                     </button>
@@ -170,9 +177,9 @@
                         <input type="text" class="form-control" name="district" placeholder="Ví dụ: Quận Bình Tân">
                     </div>
                     <div class="mb-3">
-    <label class="form-label fw-semibold">Tỉnh / Thành phố</label>
-    <input type="text" class="form-control" name="city" value="TP. Hồ Chí Minh" placeholder="Nhập tỉnh/thành phố...">
-</div>
+                        <label class="form-label fw-semibold">Tỉnh / Thành phố</label>
+                        <input type="text" class="form-control" name="city" value="TP. Hồ Chí Minh" placeholder="Nhập tỉnh/thành phố...">
+                    </div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="quick_is_default" name="is_default">
                         <label class="form-check-label text-muted" for="quick_is_default">Đặt làm địa chỉ mặc định</label>
@@ -198,7 +205,6 @@ function fillAddress(selectElem) {
     }
 }
 
-// Xử lý sự kiện lưu địa chỉ nhanh qua AJAX
 document.getElementById('saveQuickAddressBtn').addEventListener('click', function () {
     const form = document.getElementById('quickAddAddressForm');
     const formData = new FormData(form);
@@ -213,21 +219,19 @@ document.getElementById('saveQuickAddressBtn').addEventListener('click', functio
     .then(response => response.json())
     .then(data => {
         if (data.status === 'success') {
-            // Đóng modal
             let modalEl = document.getElementById('quickAddAddressModal');
             let modal = bootstrap.Modal.getInstance(modalEl);
             modal.hide();
             form.reset();
 
-// Tự động điền dữ liệu vào form checkout chính ngay lập tức
-document.querySelector('input[name="full_name"]').value = formData.get('receiver_name');
-document.querySelector('input[name="phone"]').value = formData.get('phone_number');
-document.querySelector('input[name="address"]').value = formData.get('detail_address') +
-    (formData.get('district') ? ', ' + formData.get('district') : '') +
-    ', ' + (formData.get('city') || 'TP. Hồ Chí Minh');
+            document.querySelector('input[name="full_name"]').value = formData.get('receiver_name');
+            document.querySelector('input[name="phone"]').value = formData.get('phone_number');
+            document.querySelector('input[name="address"]').value = formData.get('detail_address') +
+                (formData.get('district') ? ', ' + formData.get('district') : '') +
+                ', ' + (formData.get('city') || 'TP. Hồ Chí Minh');
 
             alert('Thêm và áp dụng địa chỉ mới thành công!');
-            location.reload(); // Tải lại nhẹ để cập nhật danh sách sổ địa chỉ
+            location.reload();
         } else {
             alert('Lỗi: ' + (data.message || 'Không thể lưu địa chỉ.'));
         }
@@ -239,4 +243,3 @@ document.querySelector('input[name="address"]').value = formData.get('detail_add
 });
 </script>
 {% endblock %}
-```[cite: 6]

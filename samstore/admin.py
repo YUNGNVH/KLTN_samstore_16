@@ -19,6 +19,7 @@ from ckeditor.widgets import CKEditorWidget
 from django.contrib.admin import SimpleListFilter
 from .models import Review
 from .models import NewsletterSubscriber
+from .views import restore_order_stock
 # ==========================================================================
 # 📊 CƠ CHẾ COORD INJECTION QUA EACH_CONTEXT (KHẮC PHỤC TRIỆT ĐỂ LỖI TRỐNG DỮ LIỆU)
 # ==========================================================================
@@ -453,13 +454,16 @@ class OrderAdmin(admin.ModelAdmin):
     change_list_template = 'admin/order_changelist.html'
 
     def save_model(self, request, obj, form, change):
-        if change:
+        original_status = None
+        if change and obj.pk:
             original_status = Order.objects.filter(pk=obj.pk).values_list('status', flat=True).first()
             if original_status == 'Delivered' and obj.status != 'Delivered':
                 messages.error(request,
                                f"Không thể lưu! Đơn hàng #{obj.id} đã hoàn thành (Delivered) và hệ thống đã khóa cứng.")
                 return
         super().save_model(request, obj, form, change)
+        if obj.status == 'Canceled' and original_status != 'Canceled':
+            restore_order_stock(obj.pk)
 
     def changelist_view(self, request, extra_context=None):
         extra_context = extra_context or {}

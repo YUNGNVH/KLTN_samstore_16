@@ -49,7 +49,7 @@ from .models import NewsletterSubscriber
 from django.core.mail import send_mail
 from .models import NewsletterCouponDispatch
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
-
+from django.db import transaction
 # Lấy API Key từ settings.py truyền sang cho Gemini
 genai.configure(api_key=settings.GEMINI_API_KEY)
 _REC_AI_EXECUTOR = ThreadPoolExecutor(max_workers=4)
@@ -519,15 +519,23 @@ def cart_add(request, product_id):
     cart = Cart(request)
     product = get_object_or_404(Product, id=product_id)
 
-    # Nhận số lượng gửi lên từ form chi tiết sản phẩm
-    quantity = int(request.POST.get('quantity', 1))
-    cart.add(product=product, quantity=quantity)
+    try:
+        quantity = max(1, int(request.POST.get('quantity', 1)))
+    except (ValueError, TypeError):
+        quantity = 1
 
-    # Nếu sếp bấm nút "Mua ngay" (có thuộc tính name="buy_now")
-    if 'buy_now' in request.POST:
+    if product.stock <= 0:
+        messages.error(request, f"Sản phẩm {product.name} đã hết hàng.")
+        return redirect(request.META.get('HTTP_REFERER', 'home'))
+
+    current_qty = int(cart.cart.get(str(product.id), {}).get('quantity', 0))
+    if current_qty + quantity > product.stock:
+        messages.warning(request, f"Chỉ còn {product.stock} sản phẩm {product.name} trong kho.")
         return redirect('cart_detail')
 
-    # Bấm nút thêm thông thường thì quay về trang trước đó
+    cart.add(product=product, quantity=quantity)
+    if 'buy_now' in request.POST:
+        return redirect('cart_detail')
     return redirect(request.META.get('HTTP_REFERER', 'home'))
 
 
@@ -545,11 +553,18 @@ def cart_update(request, product_id):
         action = request.POST.get('action')
         product_id_str = str(product.id)
         if product_id_str in cart.cart:
+            current_qty = int(cart.cart[product_id_str]['quantity'])
             if action == 'add':
-                cart.cart[product_id_str]['quantity'] += 1
+                if product.stock <= 0:
+                    messages.error(request, f"{product.name} đã hết hàng.")
+                    del cart.cart[product_id_str]
+                elif current_qty + 1 > product.stock:
+                    messages.warning(request, f"Kho chỉ còn {product.stock} sản phẩm.")
+                else:
+                    cart.cart[product_id_str]['quantity'] = current_qty + 1
             elif action == 'sub':
-                if cart.cart[product_id_str]['quantity'] > 1:
-                    cart.cart[product_id_str]['quantity'] -= 1
+                if current_qty > 1:
+                    cart.cart[product_id_str]['quantity'] = current_qty - 1
             cart.save()
     return redirect('cart_detail')
 
@@ -700,7 +715,6 @@ def logout_user(request):
 # ==========================================
 # 4. CÁC HÀM XỬ LÝ THANH TOÁN & ĐƠN HÀNG
 # ==========================================
-
 def checkout(request):
     cart = Cart(request)
 
@@ -778,37 +792,56 @@ def checkout(request):
                 profile.address = address
             profile.save()
 
-        order = Order.objects.create(
-            user=request.user if request.user.is_authenticated else None,
-            full_name=full_name,
-            email=email,
-            phone=phone,
-            address=address,
-            total_price=float(final_price),
-            coupon_code=coupon_code if coupon_code else '',
-            discount_amount=float(discount_amount),
-            payment_method=payment_method,
-            paid=False,
-            status='Pending',
-        )
+        cart_items_snapshot = []
+        try:
+            with transaction.atomic():
+                for item in cart:
+                    prod = item.get('product')
+                    if not prod:
+                        continue
+                    qty = int(item.get('quantity', 0))
+                    if qty <= 0:
+                        continue
 
-        for item in cart:
-            product = item['product']
-            quantity = int(item['quantity'])
-            item_price = clean_number(item['price'])
+                    locked_product = Product.objects.select_for_update().get(id=prod.id)
+                    if locked_product.stock < qty:
+                        messages.error(
+                            request,
+                            f"Sản phẩm '{locked_product.name}' không đủ tồn kho (còn {locked_product.stock})."
+                        )
+                        return redirect('cart_detail')
 
-            OrderItem.objects.create(
-                order=order,
-                product=product,
-                price=item_price,
-                quantity=quantity,
-            )
+                    cart_items_snapshot.append((locked_product, qty, clean_number(item['price'])))
 
-            if product.stock >= quantity:
-                product.stock -= quantity
-            else:
-                product.stock = 0
-            product.save()
+                if not cart_items_snapshot:
+                    messages.error(request, "Giỏ hàng không có sản phẩm hợp lệ để thanh toán.")
+                    return redirect('cart_detail')
+
+                order = Order.objects.create(
+                    user=request.user if request.user.is_authenticated else None,
+                    full_name=full_name,
+                    email=email,
+                    phone=phone,
+                    address=address,
+                    total_price=float(final_price),
+                    coupon_code=coupon_code if coupon_code else '',
+                    discount_amount=float(discount_amount),
+                    payment_method=payment_method,
+                    paid=False,
+                    status='Pending',
+                )
+
+                for locked_product, qty, item_price in cart_items_snapshot:
+                    OrderItem.objects.create(
+                        order=order,
+                        product=locked_product,
+                        price=item_price,
+                        quantity=qty,
+                    )
+                    Product.objects.filter(pk=locked_product.pk).update(stock=F('stock') - qty)
+        except Product.DoesNotExist:
+            messages.error(request, "Một sản phẩm trong giỏ hàng không còn tồn tại.")
+            return redirect('cart_detail')
 
         if coupon_code:
             try:
@@ -842,17 +875,20 @@ def checkout(request):
         if 'coupon_code' in request.session:
             del request.session['coupon_code']
 
+        method_upper = str(payment_method or '').strip().upper()
         if payment_method in ['BANK_TRANSFER', 'BANK']:
             cart.clear()
             return redirect('payment_gate', order_id=order.id)
 
-        elif payment_method.strip().upper() in ['MOMO', 'ZALOPAY']:
-            payment_url = create_online_payment(request, order)
-            if payment_url:
-                return redirect(payment_url)
-            else:
-                messages.error(request, f'Không thể kết nối cổng thanh toán {payment_method}. Vui lòng thử lại!')
-                return redirect('cart_detail')
+        elif method_upper == 'MOMO':
+            cart.clear()
+            send_order_confirmation_email(request, order)
+            return redirect('momo_qr_gate', order_id=order.id)
+
+        elif method_upper == 'ZALOPAY':
+            cart.clear()
+            send_order_confirmation_email(request, order)
+            return redirect('zalopay_qr_gate', order_id=order.id)
         else:
             cart.clear()
             send_order_confirmation_email(request, order)
@@ -1557,10 +1593,8 @@ def order_create(request):
 def payment_gate(request, order_id):
     order = get_object_or_404(Order, id=order_id)
 
-    # Lấy số tiền từ đơn hàng
     try:
         raw_price = float(order.total_price)
-        # Nếu giá trị < 1000 (do nhập 2.000 bị hiểu thành 2.0), tự nhân lại x1000
         if 0 < raw_price < 1000:
             amount = int(raw_price * 1000)
         else:
@@ -1568,18 +1602,19 @@ def payment_gate(request, order_id):
     except (ValueError, TypeError):
         amount = 0
 
-    # Cú pháp chuẩn SePay
     add_info = f"SEVQR{order.id}"
     BANK_ID = "vietinbank"
     ACCOUNT_NO = "101870735303"
     ACCOUNT_NAME = "NGUYEN VU HOANG"
 
     qr_url = f"https://qr.sepay.vn/img?bank={BANK_ID}&acc={ACCOUNT_NO}&template=compact&amount={amount}&des={add_info}&accountName={ACCOUNT_NAME}"
+    remaining_seconds = _get_retry_remaining_seconds(order)
 
     return render(request, 'samstore/payment_gate.html', {
         'order': order,
         'qr_url': qr_url,
-        'amount': amount  # Truyền biến amount đã xử lý ra giao diện
+        'amount': amount,
+        'remaining_seconds': remaining_seconds,
     })
 
 
@@ -1664,6 +1699,8 @@ def admin_update_order(request, order_id):
     # 4. Lưu Database và trả thông báo
     if is_changed:
         order.save()
+        if new_status == 'Canceled' and old_status != 'Canceled':
+            restore_order_stock(order.id)
         messages.success(
             request,
             f"Đã cập nhật đơn hàng #{order.id} thành công! (Trạng thái: [{order.get_status_display()}], Thanh toán: [{'Đã thanh toán' if order.paid else 'Chưa thanh toán'}])"
@@ -2167,21 +2204,72 @@ def vnpay_ipn(request):
 
 @csrf_exempt
 def momo_ipn(request):
+    if request.method != 'POST':
+        return JsonResponse({"status": "invalid_method"}, status=405)
     try:
-        data = json.loads(request.body)
-        if data.get('resultCode') == 0:
-            raw_order_id = data.get('orderId', '')
-            order_id = raw_order_id.split('_')[0] if '_' in str(raw_order_id) else raw_order_id
-            order = Order.objects.get(id=order_id)
-            order.paid = True
-            order.status = 'Processing'
-            order.save()
+        data = json.loads(request.body.decode('utf-8'))
+        if str(data.get('resultCode')) != '0':
+            return JsonResponse({"status": "failed"}, status=400)
+
+        skip_verify = getattr(settings, 'MOMO_SKIP_VERIFY', False) and settings.DEBUG
+        if not skip_verify:
+            momo = MoMoPay(
+                settings.MOMO_PARTNER_CODE,
+                settings.MOMO_ACCESS_KEY,
+                settings.MOMO_SECRET_KEY,
+                settings.MOMO_ENDPOINT,
+            )
+            if not momo.verify_ipn_signature(data):
+                return JsonResponse({"status": "invalid_signature"}, status=400)
+
+        raw_order_id = str(data.get('orderId', ''))
+        order_id = raw_order_id.split('_')[0] if '_' in raw_order_id else raw_order_id
+
+        with transaction.atomic():
+            order = Order.objects.select_for_update().filter(pk=order_id).first()
+            if not order:
+                return JsonResponse({"status": "order_not_found"}, status=404)
+            already_paid = order.paid
+            if not already_paid:
+                order.paid = True
+                order.status = 'Processing'
+                order.save(update_fields=['paid', 'status'])
+
+        if not already_paid:
             send_order_confirmation_email(request, order)
-            return JsonResponse({"status": "success"})
-        return JsonResponse({"status": "failed"}, status=400)
+        return JsonResponse({"status": "success"})
     except Exception as e:
         return JsonResponse({"status": "error", "message": str(e)}, status=400)
 
+def momo_qr_gate(request, order_id):
+    order = get_object_or_404(Order, id=order_id)
+    try:
+        raw_price = float(order.total_price)
+        amount = int(raw_price * 1000) if 0 < raw_price < 1000 else int(raw_price)
+    except (ValueError, TypeError):
+        amount = 0
+
+    memo_code = f"MOMO{order.id}"
+    sepay_des = f"SEVQR{order.id}"
+    bank_id = "vietinbank"
+    account_no = "101870735303"
+    account_name = "NGUYEN VU HOANG"
+    sepay_qr_url = (
+        f"https://qr.sepay.vn/img?bank={bank_id}&acc={account_no}"
+        f"&template=compact&amount={amount}&des={sepay_des}&accountName={account_name}"
+    )
+    ipn_url = request.build_absolute_uri('/momo-ipn/')
+    remaining_seconds = _get_retry_remaining_seconds(order)
+
+    return render(request, 'samstore/momo_qr_gate.html', {
+        'order': order,
+        'amount': amount,
+        'memo_code': memo_code,
+        'sepay_des': sepay_des,
+        'sepay_qr_url': sepay_qr_url,
+        'ipn_url': ipn_url,
+        'remaining_seconds': remaining_seconds,
+    })
 
 @csrf_exempt
 def zalopay_callback(request):
@@ -2546,23 +2634,23 @@ def retry_payment(request, order_id):
         messages.error(request, "Đơn hàng này đã hết hạn thanh toán (quá 15 phút) hoặc đã được xử lý!")
         return redirect('order_history')
 
-    # Nếu đổi phương thức thanh toán mới
     if request.method == 'POST':
         new_payment_method = request.POST.get('payment_method')
         if new_payment_method:
             order.payment_method = new_payment_method
-            order.save()
+            order.save(update_fields=['payment_method'])
 
-    # Điều hướng sang trang thanh toán tương ứng
-    if order.payment_method in ['BANK_TRANSFER', 'BANK']:
+    method_upper = str(order.payment_method or '').strip().upper()
+
+    if method_upper in ['BANK_TRANSFER', 'BANK', 'MOMO']:
         return redirect('payment_gate', order_id=order.id)
-    elif order.payment_method.strip().upper() in ['MOMO', 'ZALOPAY', 'VNPAY']:
+
+    if method_upper in ['ZALOPAY', 'VNPAY']:
         payment_url = create_online_payment(request, order)
         if payment_url:
             return redirect(payment_url)
-        else:
-            messages.error(request, f"Không thể kết nối lại cổng {order.payment_method}. Vui lòng thử lại!")
-            return redirect('order_history')
+        messages.error(request, f"Không thể kết nối lại cổng {order.payment_method}. Vui lòng thử lại!")
+        return redirect('order_history')
 
     return redirect('payment_gate', order_id=order.id)
 
@@ -3130,3 +3218,77 @@ def search_chat_products_api(request):
             'slug': slug_val,
         })
     return JsonResponse({'products': items})
+
+
+
+def restore_order_stock(order_id):
+    with transaction.atomic():
+        order = Order.objects.select_for_update().filter(pk=order_id).first()
+        if not order or order.stock_restored:
+            return False
+
+        items = list(order.items.select_related('product'))
+        for item in items:
+            Product.objects.filter(pk=item.product_id).update(stock=F('stock') + item.quantity)
+
+        order.stock_restored = True
+        order.save(update_fields=['stock_restored'])
+        return True
+
+def _get_retry_remaining_seconds(order):
+    if hasattr(order, 'remaining_retry_seconds'):
+        val = order.remaining_retry_seconds
+        return max(0, int(val() if callable(val) else val))
+    if getattr(order, 'created_at', None):
+        elapsed = (timezone.now() - order.created_at).total_seconds()
+        return max(0, int(15 * 60 - elapsed))
+    return 15 * 60
+
+@login_required(login_url='login')
+@require_POST
+def cancel_payment(request, order_id):
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+
+    if order.paid or str(order.status).lower() in ['delivered', 'completed']:
+        messages.warning(request, "Đơn hàng đã thanh toán hoặc hoàn tất, không thể hủy.")
+        return redirect('order_history')
+
+    if str(order.status).lower() not in ['canceled', 'cancelled']:
+        order.status = 'Canceled'
+        order.paid = False
+        order.save(update_fields=['status', 'paid'])
+        restore_order_stock(order.id)
+        messages.info(request, f"Đã hủy thanh toán đơn hàng #{order.id} và hoàn tồn kho.")
+
+    return redirect('order_history')
+
+
+@login_required(login_url='login')
+def zalopay_qr_gate(request, order_id):
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+
+    try:
+        raw_price = float(order.total_price)
+        amount = int(raw_price * 1000) if 0 < raw_price < 1000 else int(raw_price)
+    except (ValueError, TypeError):
+        amount = 0
+
+    memo_code = f"ZLP{order.id}"
+    sepay_des = f"SEVQR{order.id}"
+    bank_id = "vietinbank"
+    account_no = "101870735303"
+    account_name = "NGUYEN VU HOANG"
+    sepay_qr_url = (
+        f"https://qr.sepay.vn/img?bank={bank_id}&acc={account_no}"
+        f"&template=compact&amount={amount}&des={sepay_des}&accountName={account_name}"
+    )
+    remaining_seconds = _get_retry_remaining_seconds(order)
+
+    return render(request, 'samstore/zalopay_qr_gate.html', {
+        'order': order,
+        'amount': amount,
+        'memo_code': memo_code,
+        'sepay_des': sepay_des,
+        'sepay_qr_url': sepay_qr_url,
+        'remaining_seconds': remaining_seconds,
+    })

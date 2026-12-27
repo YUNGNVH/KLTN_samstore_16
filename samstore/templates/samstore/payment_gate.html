@@ -41,14 +41,26 @@
 
                 <hr class="my-4" style="opacity: 0.1;">
 
+                <!-- ĐỒNG HỒ ĐẾM NGƯỢC ĐỒNG BỘ 15 PHÚT -->
+                <div class="alert alert-light border py-2 mb-3 fw-semibold" style="border-radius: 10px;">
+                    ⏰ Thời gian thanh toán còn lại: <span id="qr-countdown" class="text-danger">--:--</span>
+                </div>
+
                 <!-- KHUNG TRẠNG THÁI TỰ ĐỘNG CẬP NHẬT -->
                 <div id="statusAlert" class="alert alert-warning py-2 mb-4 d-flex align-items-center justify-content-center gap-2" style="border-radius: 10px; font-size: 0.9rem;">
                     <div class="spinner-border spinner-border-sm text-warning" role="status"></div>
                     <span>Đang chờ hệ thống ghi nhận tiền về... (Vui lòng không tắt trang này)</span>
                 </div>
 
-                <div class="d-flex gap-2 justify-content-center">
-                    <a href="{% url 'home' %}" class="btn btn-outline-secondary px-4 py-2 fw-semibold" style="border-radius: 10px;">Để sau</a>
+                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    <a href="{% url 'order_history' %}" class="btn btn-outline-secondary px-4 py-2 fw-semibold" style="border-radius: 10px;">Để sau</a>
+
+                    {% if not order.paid and order.status != 'Canceled' %}
+                    <form method="post" action="{% url 'cancel_payment' order.id %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger px-4 py-2 fw-semibold" style="border-radius: 10px;">Hủy thanh toán</button>
+                    </form>
+                    {% endif %}
                 </div>
 
             </div>
@@ -56,27 +68,57 @@
     </div>
 </div>
 
-<!-- SCRIPT POLING TỰ ĐỘNG CHECK VÀ CHUYỂN TRANG -->
+<!-- SCRIPT ĐẾM NGƯỢC ĐỒNG BỘ + POLLING TỰ ĐỘNG CHECK -->
 <script>
-    const orderId = "{{ order.id }}";
+    (function () {
+        const orderId = "{{ order.id }}";
+        const createdAtMs = new Date("{{ order.created_at|date:'c' }}").getTime();
+        const fallbackSec = {{ remaining_seconds|default:0 }};
+        const deadlineMs = !isNaN(createdAtMs) ? (createdAtMs + 15 * 60 * 1000) : (Date.now() + fallbackSec * 1000);
 
-    const checkInterval = setInterval(function() {
-        fetch(`/api/check-order-status/${orderId}/`)
-            .then(response => response.json())
-            .then(data => {
-                if (data.paid) {
-                    clearInterval(checkInterval);
+        const countdownEl = document.getElementById("qr-countdown");
+        const alertBox = document.getElementById("statusAlert");
 
-                    const alertBox = document.getElementById('statusAlert');
-                    alertBox.className = 'alert alert-success py-2 mb-4 d-flex align-items-center justify-content-center gap-2';
-                    alertBox.innerHTML = '<i class="fa-solid fa-circle-check fs-5"></i> <strong>Thanh toán thành công! Đang chuyển về trang chủ...</strong>';
-
-                    setTimeout(() => {
-                        window.location.href = "{% url 'home' %}";
-                    }, 2000);
+        function renderCountdown() {
+            const leftSec = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
+            const m = String(Math.floor(leftSec / 60)).padStart(2, "0");
+            const s = String(leftSec % 60).padStart(2, "0");
+            if (countdownEl) countdownEl.textContent = `${m}:${s}`;
+            if (leftSec <= 0) {
+                clearInterval(countdownTimer);
+                clearInterval(checkInterval);
+                if (alertBox) {
+                    alertBox.className = "alert alert-secondary py-2 mb-4 text-center";
+                    alertBox.innerHTML = "Đã hết thời gian 15 phút thanh toán. Bạn có thể hủy đơn hoặc quay lại Lịch sử đơn hàng.";
                 }
-            })
-            .catch(err => console.error("Lỗi kiểm tra thanh toán:", err));
-    }, 3000);
+            }
+        }
+
+        renderCountdown();
+        const countdownTimer = setInterval(renderCountdown, 1000);
+
+        const checkInterval = setInterval(function() {
+            fetch(`/api/check-order-status/${orderId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.paid) {
+                        clearInterval(countdownTimer);
+                        clearInterval(checkInterval);
+
+                        alertBox.className = 'alert alert-success py-2 mb-4 d-flex align-items-center justify-content-center gap-2';
+                        alertBox.innerHTML = '<i class="fa-solid fa-circle-check fs-5"></i> <strong>Thanh toán thành công! Đang chuyển về lịch sử đơn hàng...</strong>';
+
+                        setTimeout(() => {
+                            window.location.href = "{% url 'order_history' %}";
+                        }, 1500);
+                    } else if (data.status === 'Canceled') {
+                        clearInterval(countdownTimer);
+                        clearInterval(checkInterval);
+                        window.location.href = "{% url 'order_history' %}";
+                    }
+                })
+                .catch(err => console.error("Lỗi kiểm tra thanh toán:", err));
+        }, 3000);
+    })();
 </script>
 {% endblock %}

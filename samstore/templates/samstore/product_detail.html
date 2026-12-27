@@ -255,12 +255,18 @@
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
                 <div class="d-flex gap-3 mt-4">
-                    <button type="submit" class="btn btn-outline-primary py-3 px-4 rounded-3 fw-bold flex-grow-1">
-                        <i class="fa-solid fa-cart-plus me-2"></i> Thêm vào giỏ hàng
-                    </button>
-                    <button type="submit" name="buy_now" class="btn btn-primary py-3 px-4 rounded-3 fw-bold flex-grow-1">
-                        Mua ngay
-                    </button>
+                    {% if product.stock > 0 %}
+                        <button type="submit" class="btn btn-outline-primary py-3 px-4 rounded-3 fw-bold flex-grow-1">
+                            <i class="fa-solid fa-cart-plus me-2"></i> Thêm vào giỏ hàng
+                        </button>
+                        <button type="submit" name="buy_now" class="btn btn-primary py-3 px-4 rounded-3 fw-bold flex-grow-1">
+                            Mua ngay
+                        </button>
+                    {% else %}
+                        <button type="button" class="btn btn-secondary py-3 px-4 rounded-3 fw-bold flex-grow-1" disabled>
+                            Hết hàng
+                        </button>
+                    {% endif %}
                 </div>
             </form>
 

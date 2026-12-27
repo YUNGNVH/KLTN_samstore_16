@@ -81,6 +81,7 @@ class Order(models.Model):
     # Thêm vào trong class Order(models.Model):
     coupon_code = models.CharField(max_length=50, blank=True, null=True, verbose_name="Mã giảm giá")
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Số tiền được giảm")
+    stock_restored = models.BooleanField(default=False, verbose_name="Đã hoàn tồn kho")
 
     class Meta:
         ordering = ['-created_at']

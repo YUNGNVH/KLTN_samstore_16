@@ -9,7 +9,13 @@
             <i class="fa-solid fa-circle-xmark"></i>
         </div>
         <h3 class="fw-bold mb-2">Thanh toán không thành công!</h3>
-        <p class="text-muted mb-4">{{ message|default:"Giao dịch đã bị hủy hoặc không thành công. Đơn hàng của bạn vẫn được lưu trong hệ thống." }}</p>
+        <p class="text-muted mb-3">{{ message|default:"Giao dịch đã bị hủy hoặc không thành công. Đơn hàng của bạn vẫn được lưu trong hệ thống." }}</p>
+
+        {% if order.is_retry_eligible and order.payment_method != 'COD' %}
+        <div class="alert alert-warning py-2 px-3 rounded-3 mb-4 small fw-semibold">
+            ⏰ Thời gian thanh toán lại còn: <span class="retry-timer text-danger" data-seconds="{{ order.remaining_retry_seconds }}">15:00</span>
+        </div>
+        {% endif %}
 
         <div class="bg-light p-3 rounded-3 mb-4 text-start">
             <div class="d-flex justify-content-between mb-2">
@@ -26,26 +32,59 @@
             </div>
         </div>
 
-        <div class="d-flex justify-content-center gap-3">
-            <!-- Nút bấm Thanh toán lại chính đơn hàng đó -->
-            {% if order.payment_method == 'VNPAY' %}
-                <a href="{% url 'create_payment' order.id %}" class="btn btn-primary px-4 fw-bold" style="background-color: #1d398d; border-radius: 8px;">
-                    <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại
-                </a>
-            {% elif order.payment_method == 'MOMO' %}
-                <a href="{% url 'create_payment' order.id %}" class="btn btn-danger px-4 fw-bold" style="border-radius: 8px;">
-                    <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại MoMo
-                </a>
-            {% else %}
-                <a href="{% url 'payment_gate' order.id %}" class="btn btn-primary px-4 fw-bold" style="background-color: #1d398d; border-radius: 8px;">
-                    <i class="fa-solid fa-qrcode me-1"></i> Xem lại mã QR chuyển khoản
-                </a>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            {% if order.is_retry_eligible and order.payment_method != 'COD' %}
+                {% if order.payment_method == 'VNPAY' %}
+                    <a href="{% url 'retry_payment' order.id %}" class="btn btn-primary px-4 fw-bold" style="background-color: #1d398d; border-radius: 8px;">
+                        <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại
+                    </a>
+                {% elif order.payment_method == 'MOMO' %}
+                    <a href="{% url 'retry_payment' order.id %}" class="btn btn-danger px-4 fw-bold" style="border-radius: 8px;">
+                        <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại MoMo
+                    </a>
+                {% else %}
+                    <a href="{% url 'payment_gate' order.id %}" class="btn btn-primary px-4 fw-bold" style="background-color: #1d398d; border-radius: 8px;">
+                        <i class="fa-solid fa-qrcode me-1"></i> Xem lại mã QR chuyển khoản
+                    </a>
+                {% endif %}
             {% endif %}
 
-            <a href="{% url 'home' %}" class="btn btn-outline-secondary px-4 fw-bold" style="border-radius: 8px;">
-                Về trang chủ
+            {% if not order.paid and order.status != 'Canceled' %}
+            <form method="post" action="{% url 'cancel_payment' order.id %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger px-4 fw-bold" style="border-radius: 8px;">
+                    Hủy thanh toán
+                </button>
+            </form>
+            {% endif %}
+
+            <a href="{% url 'order_history' %}" class="btn btn-outline-secondary px-4 fw-bold" style="border-radius: 8px;">
+                Lịch sử đơn hàng
             </a>
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const timer = document.querySelector('.retry-timer');
+    if (!timer) return;
+    let seconds = parseInt(timer.getAttribute('data-seconds'), 10) || 0;
+    const render = () => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        timer.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    };
+    render();
+    const interval = setInterval(() => {
+        if (seconds <= 0) {
+            clearInterval(interval);
+            timer.closest('.alert').innerHTML = 'Đã hết hạn 15 phút thanh toán lại.';
+        } else {
+            seconds--;
+            render();
+        }
+    }, 1000);
+});
+</script>
 {% endblock %}

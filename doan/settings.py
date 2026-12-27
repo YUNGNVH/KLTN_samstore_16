@@ -14,8 +14,18 @@ from pathlib import Path
 
 from pathlib import Path
 import os
+from pathlib import Path
+import os
 
-e
+BASE_DIR = Path(__file__).resolve().parent.parent
+env_path = BASE_DIR / '.env'
+if env_path.exists():
+    for line in env_path.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        k, v = line.split('=', 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
@@ -174,16 +184,6 @@ GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
 # CẤU HÌNH THANH TOÁN ONLINE (SAMSTORE)
 # ==========================================
 
-# VNPAY SANDBOX CONFIG (Active 100%)
-VNPAY_TMN_CODE = '2QX3G5DA'
-VNPAY_HASH_SECRET = os.environ.get('VNPAY_HASH_SECRET', '')
-VNPAY_PAYMENT_URL = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'
-
-# MOMO SANDBOX CONFIG (Bộ Key Test Chuẩn MoMo v2)
-MOMO_PARTNER_CODE = 'MOMO'
-MOMO_ACCESS_KEY = 'F8BBA842ECF85'
-MOMO_SECRET_KEY = os.environ.get('MOMO_SECRET_KEY', '')
-MOMO_ENDPOINT = 'https://test-payment.momo.vn/v2/gateway/api/create'
 
 
 
