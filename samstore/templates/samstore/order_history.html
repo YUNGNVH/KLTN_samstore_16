@@ -128,9 +128,23 @@
                             <!-- 🚀 BỔ SUNG: NÚT THANH TOÁN LẠI (NẾU CHƯA TT, KHÔNG PHẢI COD & TRONG VÒNG 15 PHÚT) -->
                             {% if order.is_retry_eligible and order.payment_method != 'COD' %}
                                 <div class="d-flex align-items-center gap-2">
-                                    <a href="{% url 'retry_payment' order.id %}" class="btn btn-sm btn-danger fw-bold shadow-sm px-3 rounded-pill animate-pulse">
-                                        <i class="fa-solid fa-rotate-right me-1"></i>Thanh toán lại
-                                    </a>
+                                    {% if order.payment_method == 'MOMO' %}
+                                        <a href="{% url 'momo_qr_gate' order.id %}" class="btn btn-sm btn-danger fw-bold shadow-sm px-3 rounded-pill animate-pulse">
+                                            <i class="fa-solid fa-rotate-right me-1"></i>Thanh toán lại
+                                        </a>
+                                    {% elif order.payment_method == 'ZALOPAY' %}
+                                        <a href="{% url 'zalopay_qr_gate' order.id %}" class="btn btn-sm btn-primary fw-bold shadow-sm px-3 rounded-pill animate-pulse" style="background-color: #0068ff; border-color: #0068ff;">
+                                            <i class="fa-solid fa-rotate-right me-1"></i>Thanh toán lại
+                                        </a>
+                                    {% elif order.payment_method == 'VNPAY' %}
+                                        <a href="{% url 'retry_payment' order.id %}" class="btn btn-sm btn-danger fw-bold shadow-sm px-3 rounded-pill animate-pulse">
+                                            <i class="fa-solid fa-rotate-right me-1"></i>Thanh toán lại
+                                        </a>
+                                    {% else %}
+                                        <a href="{% url 'payment_gate' order.id %}" class="btn btn-sm btn-danger fw-bold shadow-sm px-3 rounded-pill animate-pulse">
+                                            <i class="fa-solid fa-rotate-right me-1"></i>Thanh toán lại
+                                        </a>
+                                    {% endif %}
                                     <small class="text-danger fw-semibold" style="font-size: 0.75rem;">
                                         ⏰ <span class="retry-timer" data-seconds="{{ order.remaining_retry_seconds }}">15:00</span>
                                     </small>

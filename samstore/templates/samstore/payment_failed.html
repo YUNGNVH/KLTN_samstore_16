@@ -34,13 +34,17 @@
 
         <div class="d-flex flex-wrap justify-content-center gap-2">
             {% if order.is_retry_eligible and order.payment_method != 'COD' %}
-                {% if order.payment_method == 'VNPAY' %}
+                {% if order.payment_method == 'MOMO' %}
+                    <a href="{% url 'momo_qr_gate' order.id %}" class="btn btn-danger px-4 fw-bold" style="border-radius: 8px;">
+                        <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại MoMo
+                    </a>
+                {% elif order.payment_method == 'ZALOPAY' %}
+                    <a href="{% url 'zalopay_qr_gate' order.id %}" class="btn btn-primary px-4 fw-bold" style="background-color: #0068ff; border-radius: 8px;">
+                        <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại ZaloPay
+                    </a>
+                {% elif order.payment_method == 'VNPAY' %}
                     <a href="{% url 'retry_payment' order.id %}" class="btn btn-primary px-4 fw-bold" style="background-color: #1d398d; border-radius: 8px;">
                         <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại
-                    </a>
-                {% elif order.payment_method == 'MOMO' %}
-                    <a href="{% url 'retry_payment' order.id %}" class="btn btn-danger px-4 fw-bold" style="border-radius: 8px;">
-                        <i class="fa-solid fa-rotate-right me-1"></i> Thanh toán lại MoMo
                     </a>
                 {% else %}
                     <a href="{% url 'payment_gate' order.id %}" class="btn btn-primary px-4 fw-bold" style="background-color: #1d398d; border-radius: 8px;">
