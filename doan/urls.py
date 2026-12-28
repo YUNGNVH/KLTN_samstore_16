@@ -94,6 +94,7 @@ urlpatterns = [
                   path('payment/create/<int:order_id>/', views.create_payment_view, name='create_payment'),
                   path('vnpay-ipn/', views.vnpay_ipn, name='vnpay_ipn'),
                   path('momo-ipn/', views.momo_ipn, name='momo_ipn'),
+                  path('payment/cancel/<int:order_id>/', views.cancel_payment, name='cancel_payment'),
                   path("payment/momo-qr/<int:order_id>/", views.momo_qr_gate, name="momo_qr_gate"),
                   path("payment/zalopay-qr/<int:order_id>/", views.zalopay_qr_gate, name="zalopay_qr_gate"),
                   path('zalopay-callback/', views.zalopay_callback, name='zalopay_callback'),
